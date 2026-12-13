@@ -45,8 +45,7 @@ function page(site, { title, description, path, body, current = '', image = '/as
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
-  ${robots ? `<meta name="robots" content="${robots}">` : ''}
-  <link rel="canonical" href="${url}">
+  ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" href="${url}">`}
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#060914">
   <meta property="og:site_name" content="${esc(site.profile.name)}">
