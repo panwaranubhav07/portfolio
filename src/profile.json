@@ -1,0 +1,77 @@
+{
+  "name": "Anubhav Panwar",
+  "headline": "AI Evaluation & Software QA Specialist",
+  "supporting": "I evaluate AI responses, test software and coding workflows, and document the evidence behind each result. My work spans Legal AI, benchmark QA, GenAI security evaluation, and multimodal data quality.",
+  "location": "Meerut, Uttar Pradesh, India",
+  "siteUrl": "https://anubhavpanwar.netlify.app",
+  "email": "panwaranubhav07@gmail.com",
+  "linkedin": "https://www.linkedin.com/in/anubhav-panwar-/",
+  "github": "https://github.com/panwaranubhav07",
+  "description": "Anubhav Panwar evaluates AI responses, tests software and coding workflows, and documents the evidence behind each result across Legal AI, benchmark QA, GenAI security evaluation, and multimodal data quality.",
+  "about": [
+    "I’m Anubhav Panwar, an AI Evaluation and Software QA professional based in Meerut, India. My background combines Information Technology, law, and cyber law. I’ve worked on application debugging at HCLTech, coding and benchmark QA at Turing, legal AI evaluation at Outlier, and GenAI security evaluation at Alignerr.",
+    "I review model responses, code, test results, and data annotations against clear criteria. I look for unsupported claims, edge cases, inconsistent labels, and gaps between what a system is expected to do and what the evidence shows. My work also includes Hindi–English language QA, human preference ranking, and frame-by-frame video annotation."
+  ],
+  "domains": [
+    {
+      "title": "Legal & Legal AI",
+      "text": "I review legal AI responses for reasoning, jurisdiction fit, citation reliability, and support for individual claims. My legal background includes statutory interpretation, case analysis, and careful handling of sensitive information.",
+      "where": ["Outlier.ai — Legal AI Annotation & LLM Evaluation", "Freelance — Legal AI & Language Evaluation"]
+    },
+    {
+      "title": "Journalism",
+      "text": "I apply a journalism approach to research, source verification, fact-checking, and clear writing.",
+      "where": []
+    },
+    {
+      "title": "Software Engineering & QA",
+      "text": "I reviewed and debugged application code at HCLTech. At Turing, I evaluated coding solutions and benchmark tasks, checked regression coverage and execution evidence, and documented issues for revalidation.",
+      "where": ["HCLTech — Software Engineer", "Turing — Coding Task & Benchmark QA"]
+    },
+    {
+      "title": "Video Annotation",
+      "text": "At Turing, I annotated video frame by frame for object recognition, tracking, and classification. I reviewed labels for accuracy and consistency against structured guidelines.",
+      "where": ["Turing — AI Video Annotation Specialist"]
+    }
+  ],
+  "skills": [
+    {
+      "title": "AI Evaluation & RLHF",
+      "items": ["Side-by-side ranking", "Rubric-based evaluation", "Instruction adherence", "Factuality", "Grounding", "Structured reviewer feedback", "GenAI security review"]
+    },
+    {
+      "title": "Legal & Language QA",
+      "items": ["Legal research", "Citation checks", "PII handling", "Hindi–English QA", "Translation review", "Transcription review"]
+    },
+    {
+      "title": "Software & Benchmark QA",
+      "items": ["Python", "SQL", "Git", "Docker", "JSON / JSONL", "CSV", "Edge-case testing", "Execution-log review", "Regression testing"]
+    },
+    {
+      "title": "Annotation & Data",
+      "items": ["Label Studio", "CVAT", "OCR-assisted document review", "Excel", "Google Sheets", "Video annotation"]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Diploma in Cyber Law",
+      "dates": "2025–2026",
+      "institution": "Meerut College, Meerut"
+    },
+    {
+      "degree": "LL.B",
+      "dates": "2023–2025",
+      "institution": "Chaudhary Charan Singh University, Meerut"
+    },
+    {
+      "degree": "B.Tech in Information Technology",
+      "dates": "2019–2022",
+      "institution": "Sir Chhotu Ram Institute of Engineering & Technology, Chaudhary Charan Singh University, Meerut"
+    }
+  ],
+  "certifications": [
+    "Microsoft Azure AI Certification",
+    "micro1 Certification",
+    "Versant C1 English Language Proficiency"
+  ]
+}

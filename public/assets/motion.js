@@ -1,49 +1,49 @@
-const toggle = document.querySelector('.motion-toggle');
-
-if (toggle) {
-  const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+// Progressive enhancement only: the site is complete without this file.
+// 1. Pause Motion button for the hero sky (remembered on this device).
+// 2. Gentle reveal for sections below the fold.
+(() => {
   const root = document.documentElement;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const KEY = 'portfolio-motion';
   let paused = false;
+  try { paused = localStorage.getItem(KEY) === 'paused'; } catch { /* storage may be blocked */ }
 
-  try {
-    paused = sessionStorage.getItem('portfolio-motion-paused') === 'true';
-  } catch {
-    // The toggle still works when browser storage is disabled.
-  }
-
-  function updateMotion() {
-    const enabled = !preference.matches && !paused;
-    root.dataset.motion = enabled ? 'on' : 'off';
-    toggle.hidden = preference.matches;
-    toggle.textContent = paused ? 'Resume motion' : 'Pause motion';
-  }
-
-  updateMotion();
-  preference.addEventListener('change', updateMotion);
-  toggle.addEventListener('click', () => {
-    paused = !paused;
-    try {
-      sessionStorage.setItem('portfolio-motion-paused', String(paused));
-    } catch {
-      // Playback does not require permission to store preferences.
+  const toggles = document.querySelectorAll('.motion-toggle');
+  function apply() {
+    root.dataset.motion = paused || reduce.matches ? 'off' : 'on';
+    for (const button of toggles) {
+      button.hidden = reduce.matches;
+      button.setAttribute('aria-pressed', String(paused));
+      button.querySelector('.motion-text').textContent = paused ? 'Play motion' : 'Pause motion';
     }
-    updateMotion();
+  }
+  for (const button of toggles) {
+    button.addEventListener('click', () => {
+      paused = !paused;
+      try { localStorage.setItem(KEY, paused ? 'paused' : 'playing'); } catch { /* ignore */ }
+      apply();
+    });
+  }
+  reduce.addEventListener('change', apply);
+  apply();
+
+  if (reduce.matches || !('IntersectionObserver' in window)) return;
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.dataset.reveal = 'shown';
+      observer.unobserve(entry.target);
+    }
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+  for (const element of document.querySelectorAll('[data-reveal]')) {
+    // Only hide what is still below the fold, so nothing visible ever flickers.
+    if (element.getBoundingClientRect().top > window.innerHeight) {
+      element.dataset.reveal = 'waiting';
+      observer.observe(element);
+    }
+  }
+  // Following an in-page link should never land on hidden content.
+  window.addEventListener('hashchange', () => {
+    for (const element of document.querySelectorAll('[data-reveal="waiting"]')) element.dataset.reveal = 'shown';
   });
-
-  if ('IntersectionObserver' in window && !preference.matches) {
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.dataset.reveal = 'shown';
-          observer.unobserve(entry.target);
-        }
-      }
-    }, { threshold: 0.05 });
-    for (const element of document.querySelectorAll('[data-reveal]')) {
-      if (element.getBoundingClientRect().top >= window.innerHeight) {
-        element.dataset.reveal = 'waiting';
-        observer.observe(element);
-      }
-    }
-  }
-}
+})();

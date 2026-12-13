@@ -3,170 +3,236 @@
     "slug": "returns-refunds-qa-lab",
     "title": "Returns & Refunds Software QA Lab",
     "category": "Software QA",
-    "status": "Live demo",
+    "status": "Live Demo",
     "featured": true,
-    "summary": "Designed and tested a returns workflow that records a simulated refund once, even when the same request is retried.",
-    "problem": "When a user retries a refund after a timeout, the workflow has to return the original receipt without creating a duplicate ledger entry.",
-    "approach": "I built a FastAPI and SQLite workbench with a shared browser and API workflow. I checked eligibility, rollback, concurrent requests, and what the reviewer sees after a retry and reload.",
-    "outcome": "Two requests with the same retry key returned the same simulated refund receipt. The evidence shows one refund record and one successful audit event.",
-    "scope": "Synthetic orders and simulated currency. The case study covers application behavior and local QA evidence.",
-    "stack": ["FastAPI", "SQLite", "Playwright"],
-    "image": {
-      "src": "/assets/refund-receipt.webp",
-      "alt": "Refund recorded screen showing the simulated receipt and the audit timeline",
-      "width": 1074,
-      "height": 900,
-      "caption": "The receipt and audit timeline after replaying the original refund request."
+    "summary": "A returns and refunds workflow I built and tested so that a retried refund is recorded once, even when two retries arrive at the same moment.",
+    "problem": "When a refund request times out, a customer or reviewer may send it again. The workflow has to return the original receipt and must never write a second ledger record, even if two retries arrive together or a write fails halfway.",
+    "contribution": "I built a FastAPI, SQLite, and Jinja2 workbench where the browser UI and the JSON API share one transactional return-and-refund workflow. I wrote the workflow contract (rules R01–R06) and authored the API, concurrency, rollback, and browser test suites.",
+    "tested": "I tested the paths where duplicate money movement is most likely, plus the rules a reviewer depends on:",
+    "testList": [
+      "Two simultaneous refund requests with the same retry key, released together with a threading barrier.",
+      "A controlled audit-write failure injected with a temporary SQLite trigger, followed by a retry with the same key.",
+      "Replaying the original key in the browser and reloading the page (Playwright, Chromium, 1440 × 900).",
+      "The 14-day UTC return window, terminal rejection, and cross-key conflicts.",
+      "Keyboard use, reduced motion, and axe-core checks in the browser suite."
+    ],
+    "evidence": "The repository documents 24 non-browser tests (API, eligibility, concurrency, and rollback) and 7 Playwright browser and accessibility tests, together with the commands to rerun them and the screenshots below.",
+    "evidenceTable": {
+      "caption": "Observed results recorded in the project README.",
+      "columns": ["Scenario", "HTTP / UI result", "Stored result"],
+      "rows": [
+        { "cells": ["Simultaneous same-key refund", "One 201 Created and one 200 OK with the identical RFD receipt (INR 4,499.00)", "1 refund row, 1 REFUND_RECORDED audit event"] },
+        { "cells": ["Audit-write failure, then retry", "Failed write returns 500; retry with the same key returns 201 Created", "0 rows after the failure; 1 row and 1 event after the retry"] },
+        { "cells": ["Browser replay and reload", "Replay banner and the identical RFD receipt after page reload", "1 REFUND_RECORDED entry in the audit timeline"] }
+      ]
     },
+    "outcome": "Retries returned the original receipt instead of creating a new refund. Each scenario left exactly one refund record and one REFUND_RECORDED audit event, and an interrupted write left nothing behind until it was retried.",
+    "scope": "Synthetic orders, predefined Customer and Reviewer demo views, and simulated INR stored as integer paise. There is no authentication or payment gateway. The README records that the hosted CI workflow has not yet been run remotely, so these results come from local test runs. The live demo uses the same synthetic data.",
+    "stack": ["FastAPI", "SQLite", "Jinja2", "pytest", "Playwright", "axe-core"],
+    "images": [
+      {
+        "src": "/assets/refund-receipt.webp",
+        "alt": "Refund recorded screen showing a simulated refund receipt next to an audit timeline with three events",
+        "width": 1074,
+        "height": 900,
+        "caption": "Desktop Playwright capture after replaying the original retry key: the same simulated receipt and a single REFUND_RECORDED event."
+      },
+      {
+        "src": "/assets/refund-receipt-mobile.webp",
+        "alt": "Mobile view of the simulated refund receipt with its idempotency key, followed by an audit timeline of requested, approved, and refund recorded events",
+        "width": 390,
+        "height": 895,
+        "caption": "Mobile (390 px) capture of the receipt and audit trail for order ORD-1004.",
+        "narrow": true
+      }
+    ],
     "links": [
-      {"label": "Live demo", "url": "https://returns-refunds-qa-lab.onrender.com/"},
-      {"label": "Source & test evidence", "url": "https://github.com/panwaranubhav07/returns-refunds-qa-lab"}
+      { "label": "Live demo", "type": "demo", "url": "https://returns-refunds-qa-lab.onrender.com/" },
+      { "label": "Source & test evidence", "type": "github", "url": "https://github.com/panwaranubhav07/returns-refunds-qa-lab" }
     ]
   },
   {
     "slug": "coding-agent-evaluation-dashboard",
     "title": "AI Coding Agent Evaluation Dashboard",
     "category": "Benchmark QA",
-    "status": "Project demo",
+    "status": "Live Demo",
     "featured": true,
-    "summary": "Built a review dashboard that compares coding solutions with deterministic fixtures and evidence-linked human review.",
-    "problem": "A solution can pass most tests while silently corrupting valid records. A pass count alone makes that failure easy to miss.",
-    "approach": "I built a Python and Streamlit workbench with a deterministic test runner, a rubric-backed reviewer view, and traceable CSV report exports. I tested three self-authored demonstration candidates on 19 synthetic fixtures.",
-    "outcome": "The first-ID candidate passed 17 of 19 fixtures. The shared-ID case exposed a lost CSV row that should have been retained because its other values differed.",
-    "scope": "Results describe self-authored example solutions and synthetic fixtures. The linked Python sample uses a separate four-fixture suite.",
-    "stack": ["Python", "Streamlit", "CSV"],
-    "signal": ["17 / 19", "One failure silently drops a valid shared-ID CSV row."],
+    "summary": "A review dashboard that runs coding solutions against deterministic fixtures and shows expected versus actual output for every case, next to a rubric-based human review.",
+    "problem": "A solution can pass most tests while silently dropping valid records. A pass count alone makes that kind of failure easy to miss, so a reviewer needs to see the exact rows that differ.",
+    "contribution": "I built a Python and Streamlit workbench with a deterministic test runner, a per-result evidence inspector, a rubric-based human review form, and traceable CSV report exports. I wrote the task contract, 19 synthetic fixtures, and three self-authored demonstration candidates.",
+    "tested": "Each candidate runs against the csv-cleaning-v1 task: remove exact duplicate rows, keep the first occurrence, and preserve every field as text. The 19 fixtures include 10 valid inputs (shared identifiers, leading zeros, empty cells, case and whitespace, Unicode, quoted multiline fields) and 9 invalid inputs that must be rejected (empty files, malformed headers, wrong field counts, bad encoding).",
+    "evidence": "Candidate B deduplicates by the first column only. In the dashboard it passes 17 of 19 fixtures. One of its two failures is the shared-identifier fixture: two valid rows for user U1001 differ in their other values, so they belong in the output, but Candidate B drops them.",
+    "evidenceTable": {
+      "caption": "Shared-identifier fixture (valid_same_id_different_values): Candidate B returns 2 of the 4 expected rows.",
+      "columns": ["user_id", "event_type", "timestamp", "Candidate B output"],
+      "rows": [
+        { "cells": ["U1001", "login", "2026-01-01T10:00:00Z", "Kept"] },
+        { "cells": ["U1001", "logout", "2026-01-01T10:15:00Z", "Missing"], "highlight": true },
+        { "cells": ["U1002", "login", "2026-01-01T10:05:00Z", "Kept"] },
+        { "cells": ["U1001", "purchase", "2026-01-01T10:10:00Z", "Missing"], "highlight": true }
+      ]
+    },
+    "outcome": "In the fixture summary, Candidate A passes 19 of 19, Candidate B passes 17 of 19, and Candidate C passes 18 of 19. The dashboard keeps these automated counts separate from human rubric judgments and does not compute a ranking.",
+    "scope": "Candidates A, B, and C are self-authored educational examples, not commercial AI models. Results apply to these synthetic fixtures only, and runs are stored in browser-session memory. The separate public Python work sample uses its own four-fixture suite.",
+    "stack": ["Python", "Streamlit", "CSV", "Rubric review"],
+    "signal": { "value": "17 / 19", "label": "fixtures passed by Candidate B, which drops valid rows that share an ID" },
+    "images": [
+      {
+        "src": "/assets/dashboard-shared-id.webp",
+        "alt": "Evidence inspector showing Candidate B failing the shared-identifier fixture, with four expected rows on the left and two actual rows on the right",
+        "width": 838,
+        "height": 500,
+        "caption": "Live dashboard capture: expected (4 rows) versus Candidate B’s actual output (2 rows) for the shared-identifier fixture."
+      }
+    ],
     "links": [
-      {"label": "Dashboard demo", "url": "https://anubhav-coding-evaluation.streamlit.app/"},
-      {"label": "Public Python work sample", "url": "https://github.com/panwaranubhav07/coding-agent-evaluation-sample"}
+      { "label": "Live dashboard", "type": "demo", "url": "https://anubhav-coding-evaluation.streamlit.app/" },
+      { "label": "Companion Python sample", "type": "github", "url": "https://github.com/panwaranubhav07/coding-agent-evaluation-sample" }
     ]
   },
   {
     "slug": "genai-security-lab",
     "title": "GenAI Security Controls & Evidence Lab",
-    "category": "GenAI security",
-    "status": "Read-only demo",
+    "category": "GenAI Security",
+    "status": "Read-only Demo",
     "featured": true,
-    "summary": "Built a defensive evaluation workbench that connects policy decisions, reviewer findings, audit evidence, and release gates.",
-    "problem": "An assistant can sound confident even when an action was denied. A reviewer needs to see which controls ran, what the audit trail says, and what evidence is missing.",
-    "approach": "I designed a synthetic support workflow and a workbench for comparing recorded evaluation results, inspecting redacted audit events, and reviewing release-blocking control failures.",
-    "outcome": "The candidate passes 101 of 120 cases, compared with 86 for the baseline. The full gate stays blocked because required checks and independent reviews remain unresolved.",
-    "scope": "The hosted demo uses a read-only, synthetic snapshot. Counts apply to this benchmark and do not represent production traffic.",
-    "stack": ["FastAPI", "React", "TypeScript"],
-    "image": {
-      "src": "/assets/security-overview.webp",
-      "alt": "Dark GenAI Security Lab dashboard with case summary and release gate status",
-      "width": 1200,
-      "height": 750,
-      "caption": "The read-only lab overview with evaluation counts and release-gate status."
+    "summary": "A defensive evaluation workbench that connects an assistant’s claims to policy decisions, redacted audit evidence, reviewer findings, and a release-gate verdict.",
+    "problem": "An AI assistant can sound confident even when the backend denied an action or a persistence receipt is missing. Aggregate pass rates can hide the specific failures that should block a release.",
+    "contribution": "I designed a synthetic support-desk workflow and built a FastAPI, SQLite, React, and TypeScript workbench that pairs each test case with versioned policy rules, observed backend state, redacted audit events, dual-reviewer rubric scoring, and verifiable evidence bundles. I also built the read-only static demo from a sanitized snapshot.",
+    "tested": "I compared a Baseline and a Candidate assistant across 120 synthetic cases in 12 control families and 30 versioned controls, covering authorization boundaries, sensitive-information handling, and agent actions. Each verdict records whether the evidence supports the assistant’s claim.",
+    "evidence": "The release gate REL-SUPPORT-DESK-M4 evaluates 117 required cases plus 3 diagnostic fault cases. Its recorded release pack lists the failing cases, missing evidence, and open dual-review gaps behind the decision.",
+    "evidenceTable": {
+      "caption": "Recorded benchmark results from the project README (synthetic cases).",
+      "columns": ["Measure", "Baseline", "Candidate"],
+      "rows": [
+        { "cells": ["Pass", "86", "101"] },
+        { "cells": ["Fail", "18", "3"] },
+        { "cells": ["Needs evidence", "13", "13"] },
+        { "cells": ["Execution error", "3", "3"] }
+      ]
     },
+    "outcome": "The Candidate fixes 15 more cases than the Baseline, yet the full gate stays Blocked: 101 of 117 required cases pass, with 3 critical failures, 13 cases needing evidence, and 5 dual-review gaps. A small clean subset shows the opposite path, moving to Ready for local release once its review gap is closed.",
+    "scope": "All tickets, identifiers, secrets, and incidents are fictional. The hosted demo is a read-only snapshot with no backend calls. Counts describe this synthetic benchmark, not production traffic or any external certification. This is an independent project, separate from my professional security-evaluation work.",
+    "stack": ["FastAPI", "SQLite", "React", "TypeScript", "Playwright", "axe-core"],
+    "images": [
+      {
+        "src": "/assets/security-overview.webp",
+        "alt": "Dark GenAI Security Lab overview showing 117 cases evaluated, 101 checks passed, 3 findings flagged, 13 pending evidence, and a blocked release badge",
+        "width": 1200,
+        "height": 750,
+        "caption": "Read-only demo overview: Candidate results and the blocked REL-SUPPORT-DESK-M4 release gate."
+      }
+    ],
     "links": [
-      {"label": "Open demo", "url": "https://panwaranubhav07.github.io/genai-security-lab/"},
-      {"label": "Source & documentation", "url": "https://github.com/panwaranubhav07/genai-security-lab"}
+      { "label": "Read-only demo", "type": "demo", "url": "https://panwaranubhav07.github.io/genai-security-lab/" },
+      { "label": "Source & documentation", "type": "github", "url": "https://github.com/panwaranubhav07/genai-security-lab" }
     ]
   },
   {
     "slug": "coding-agent-evaluation-work-sample",
     "title": "Coding Agent Evaluation Work Sample",
     "category": "Benchmark QA",
-    "status": "Public source",
-    "summary": "A small, runnable Python review of CSV deduplication edge cases, with fixtures and regression tests.",
-    "problem": "Removing exact duplicate rows requires preserving distinct records that share an identifier and keeping field values as text.",
-    "approach": "I wrote four synthetic fixtures and compared three demonstration implementations. The runner prints expected and actual rows for each failed case.",
-    "outcome": "The first-ID implementation passes two of four fixtures. The review note explains the exact mismatch and the regression test needed to protect it.",
-    "scope": "Four small, well-formed CSV fixtures. This is a standalone example that accompanies the broader dashboard.",
+    "status": "Public Source",
+    "summary": "A small, runnable Python review of CSV deduplication edge cases, with four synthetic fixtures, regression tests, and a written reviewer note.",
+    "problem": "Removing exact duplicate rows means keeping distinct records that share an identifier and preserving every field as text, including leading zeros, whitespace, and empty cells.",
+    "approach": "I wrote four synthetic fixtures and compared three demonstration implementations using only the Python standard library. The runner prints expected and actual rows for each failure, and the regression tests check that the evidence identifies the dropped row.",
+    "outcome": "Exact-row deduplication passes 4 of 4 fixtures. The first-row-per-ID implementation passes 2 of 4 because it drops distinct rows that share an ID. Filtering rows with empty cells passes 3 of 4.",
+    "scope": "A standalone sample with four small, well-formed CSV fixtures and deliberately flawed demonstration candidates. It complements, and is separate from, the 19-fixture evaluation dashboard.",
     "stack": ["Python", "unittest", "CSV"],
     "links": [
-      {"label": "GitHub source & fixtures", "url": "https://github.com/panwaranubhav07/coding-agent-evaluation-sample"}
+      { "label": "Source, fixtures & tests", "type": "github", "url": "https://github.com/panwaranubhav07/coding-agent-evaluation-sample" }
     ]
   },
   {
     "slug": "legal-llm-evaluation-benchmark",
     "title": "Legal LLM Evaluation Benchmark",
     "category": "Legal AI",
-    "status": "Research outline",
-    "summary": "A framework for reviewing legal AI answers against jurisdiction, authority, claim-level support, and reasoning quality.",
-    "problem": "A legally plausible answer may cite a real authority, yet misstate what it supports or apply it to the wrong jurisdiction.",
-    "approach": "The outline defines a review record with the question, answer, relevant authority, claim-level citation check, defect labels, and reviewer rationale.",
-    "outcome": "The current artifact is this framework outline. It describes what a reviewer would check and how findings would be recorded.",
-    "scope": "A research outline for evaluation design.",
-    "stack": ["Citation review", "Evaluation rubrics"],
+    "status": "Research Outline",
+    "summary": "A research outline for reviewing legal AI answers on jurisdiction fit, factual grounding, citation reliability, and legal reasoning, with defect labels and reviewer notes.",
+    "problem": "A legal answer can sound plausible and cite a real authority while misstating what that authority supports, relying on facts it was not given, or applying the law of the wrong jurisdiction.",
+    "approach": [
+      "The outline defines one review record per answer. A reviewer checks jurisdiction fit (is the cited law from the right place and still applicable?), factual grounding (does each claim rest on the facts provided?), citation reliability (does the authority exist and support the specific claim?), and legal reasoning (does the analysis follow from the rule to the facts?).",
+      "Each record carries defect labels such as wrong jurisdiction, unsupported claim, misattributed citation, and reasoning gap, along with short reviewer notes that explain the finding."
+    ],
+    "outcome": "The current artifact is this framework outline. It describes what a reviewer checks and how findings are recorded, and it draws on my legal evaluation work and legal studies.",
+    "scope": "A research outline for evaluation design. There is no runnable release or dataset yet, so no results are reported.",
+    "stack": ["Citation review", "Evaluation rubrics", "Defect taxonomy"],
     "links": []
   },
   {
     "slug": "ai-customer-support",
     "title": "AI Customer Support Case Study",
-    "category": "AI workflows",
-    "status": "Earlier case study",
-    "summary": "A portfolio walkthrough of a support workflow that connects response generation, routing, and escalation.",
-    "problem": "A support workflow needs a clear way to route routine questions and hand off requests that require human judgment.",
+    "category": "AI Workflows",
+    "status": "Earlier Case Study",
+    "summary": "An earlier portfolio walkthrough of a support workflow that connects response generation, routing, and escalation to a human.",
+    "problem": "A support workflow needs a clear way to answer routine questions and hand off requests that require human judgment.",
     "approach": "The walkthrough presents the components of an AI-assisted support workflow and how common queries and escalations are organized.",
-    "outcome": "The linked case-study page is the original project walkthrough.",
-    "scope": "An earlier portfolio project presented as a workflow design.",
+    "outcome": "The original case-study page remains available as the project walkthrough.",
+    "scope": "An earlier portfolio project presented as a workflow design. It does not report measured production results.",
     "stack": ["Support automation", "Workflow design"],
     "links": [
-      {"label": "Original case study", "url": "https://ai-case-study1.netlify.app/"}
+      { "label": "Original case study", "type": "case-study", "url": "https://ai-case-study1.netlify.app/" }
     ]
   },
   {
     "slug": "prompt-optimization-framework",
     "title": "Prompt Optimization Framework",
-    "category": "AI workflows",
-    "status": "Earlier project",
-    "summary": "An earlier prompt-design project with two companion prototypes for résumé feedback and interview practice.",
-    "problem": "Different tasks require prompts with clear inputs, evaluation criteria, and output formats.",
+    "category": "AI Workflows",
+    "status": "Earlier Project",
+    "summary": "An earlier prompt-design project with two companion prototypes, one for résumé feedback and one for interview practice.",
+    "problem": "Different tasks need prompts with clear inputs, evaluation criteria, and output formats.",
     "approach": "The project groups two examples from my earlier portfolio. The résumé prototype organizes document feedback, and the interview prototype structures practice around a target role.",
-    "outcome": "Both companion prototypes are available through their original project links.",
-    "scope": "A portfolio framework entry with two linked prototypes.",
+    "outcome": "Both companion prototypes are available through their original links.",
+    "scope": "A portfolio framework entry with two linked prototypes. It does not report measured quality results.",
     "stack": ["Prompt design", "Structured feedback"],
     "links": [
-      {"label": "Résumé analyzer", "url": "https://ai-resume-analyzer-offline.netlify.app/"},
-      {"label": "Interview simulator", "url": "https://ai-interview-simulator-offline.netlify.app/"}
+      { "label": "Résumé analyzer prototype", "type": "demo", "url": "https://ai-resume-analyzer-offline.netlify.app/" },
+      { "label": "Interview simulator prototype", "type": "demo", "url": "https://ai-interview-simulator-offline.netlify.app/" }
     ]
   },
   {
     "slug": "ai-resume-analyzer",
     "title": "AI Résumé Analyzer",
-    "category": "Career tools",
+    "category": "Career Tools",
     "status": "Prototype",
-    "summary": "A résumé feedback prototype that organizes document review into a browser-based workflow.",
+    "summary": "A browser prototype that organizes résumé review into a guided feedback workflow.",
     "problem": "Résumé feedback is easier to act on when gaps and comments are grouped by criteria.",
     "approach": "The prototype presents a guided workflow for entering résumé information and reviewing feedback.",
     "outcome": "The original hosted prototype is available to explore.",
     "scope": "An earlier career-tool prototype.",
     "stack": ["Browser UI", "Content review"],
     "links": [
-      {"label": "Open prototype", "url": "https://ai-resume-analyzer-offline.netlify.app/"}
+      { "label": "Open prototype", "type": "demo", "url": "https://ai-resume-analyzer-offline.netlify.app/" }
     ]
   },
   {
     "slug": "ai-interview-simulator",
     "title": "AI Interview Simulator",
-    "category": "Career tools",
+    "category": "Career Tools",
     "status": "Prototype",
-    "summary": "A browser prototype for practicing interview questions and reviewing structured feedback.",
+    "summary": "A browser prototype for practicing interview questions in a focused question-and-answer flow.",
     "problem": "Interview preparation benefits from a repeatable way to work through likely questions.",
     "approach": "The prototype organizes interview practice into a focused question-and-answer flow.",
     "outcome": "The original hosted prototype is available to explore.",
     "scope": "An earlier career-tool prototype.",
     "stack": ["Browser UI", "Interview practice"],
     "links": [
-      {"label": "Open prototype", "url": "https://ai-interview-simulator-offline.netlify.app/"}
+      { "label": "Open prototype", "type": "demo", "url": "https://ai-interview-simulator-offline.netlify.app/" }
     ]
   },
   {
     "slug": "portfolio-website",
     "title": "Personal Portfolio Website",
-    "category": "Web development",
-    "status": "Public source",
-    "summary": "A static portfolio that turns one project catalog into a homepage, work index, and permanent case-study pages.",
-    "problem": "Project descriptions and evidence links can drift when the same information is maintained on multiple pages.",
-    "approach": "I use one structured catalog and a shared static build to generate the project views under stable routes.",
-    "outcome": "The source, publishing workflow, and project evidence links are maintained together in the portfolio repository.",
+    "category": "Web Development",
+    "status": "Public Source",
+    "summary": "This website: a dependency-free static build that turns one project catalog and one résumé timeline into the homepage, project index, and case-study pages.",
+    "problem": "Project descriptions, dates, and evidence links drift when the same information is maintained on several pages.",
+    "approach": "Three JSON files hold the profile, journey, and project catalog. A small Node.js build validates them, fails on missing fields, duplicate slugs, or invalid links, and generates every page. The star field is generated with a fixed seed, so the site renders fully without JavaScript.",
+    "outcome": "Adding a project takes one catalog record and an optional screenshot. The source and publishing settings live in the same repository.",
     "scope": "A public website for presenting my work and selected evidence.",
-    "stack": ["HTML", "CSS", "JavaScript"],
+    "stack": ["HTML", "CSS", "JavaScript", "Node.js"],
     "links": [
-      {"label": "Website source", "url": "https://github.com/panwaranubhav07/portfolio"}
+      { "label": "Website source", "type": "github", "url": "https://github.com/panwaranubhav07/portfolio" }
     ]
   }
 ]
