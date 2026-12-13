@@ -1,0 +1,172 @@
+[
+  {
+    "slug": "returns-refunds-qa-lab",
+    "title": "Returns & Refunds Software QA Lab",
+    "category": "Software QA",
+    "status": "Live demo",
+    "featured": true,
+    "summary": "Designed and tested a returns workflow that records a simulated refund once, even when the same request is retried.",
+    "problem": "When a user retries a refund after a timeout, the workflow has to return the original receipt without creating a duplicate ledger entry.",
+    "approach": "I built a FastAPI and SQLite workbench with a shared browser and API workflow. I checked eligibility, rollback, concurrent requests, and what the reviewer sees after a retry and reload.",
+    "outcome": "Two requests with the same retry key returned the same simulated refund receipt. The evidence shows one refund record and one successful audit event.",
+    "scope": "Synthetic orders and simulated currency. The case study covers application behavior and local QA evidence.",
+    "stack": ["FastAPI", "SQLite", "Playwright"],
+    "image": {
+      "src": "/assets/refund-receipt.webp",
+      "alt": "Refund recorded screen showing the simulated receipt and the audit timeline",
+      "width": 1074,
+      "height": 900,
+      "caption": "The receipt and audit timeline after replaying the original refund request."
+    },
+    "links": [
+      {"label": "Live demo", "url": "https://returns-refunds-qa-lab.onrender.com/"},
+      {"label": "Source & test evidence", "url": "https://github.com/panwaranubhav07/returns-refunds-qa-lab"}
+    ]
+  },
+  {
+    "slug": "coding-agent-evaluation-dashboard",
+    "title": "AI Coding Agent Evaluation Dashboard",
+    "category": "Benchmark QA",
+    "status": "Project demo",
+    "featured": true,
+    "summary": "Built a review dashboard that compares coding solutions with deterministic fixtures and evidence-linked human review.",
+    "problem": "A solution can pass most tests while silently corrupting valid records. A pass count alone makes that failure easy to miss.",
+    "approach": "I built a Python and Streamlit workbench with a deterministic test runner, a rubric-backed reviewer view, and traceable CSV report exports. I tested three self-authored demonstration candidates on 19 synthetic fixtures.",
+    "outcome": "The first-ID candidate passed 17 of 19 fixtures. The shared-ID case exposed a lost CSV row that should have been retained because its other values differed.",
+    "scope": "Results describe self-authored example solutions and synthetic fixtures. The linked Python sample uses a separate four-fixture suite.",
+    "stack": ["Python", "Streamlit", "CSV"],
+    "signal": ["17 / 19", "One failure silently drops a valid shared-ID CSV row."],
+    "links": [
+      {"label": "Dashboard demo", "url": "https://anubhav-coding-evaluation.streamlit.app/"},
+      {"label": "Public Python work sample", "url": "https://github.com/panwaranubhav07/coding-agent-evaluation-sample"}
+    ]
+  },
+  {
+    "slug": "genai-security-lab",
+    "title": "GenAI Security Controls & Evidence Lab",
+    "category": "GenAI security",
+    "status": "Read-only demo",
+    "featured": true,
+    "summary": "Built a defensive evaluation workbench that connects policy decisions, reviewer findings, audit evidence, and release gates.",
+    "problem": "An assistant can sound confident even when an action was denied. A reviewer needs to see which controls ran, what the audit trail says, and what evidence is missing.",
+    "approach": "I designed a synthetic support workflow and a workbench for comparing recorded evaluation results, inspecting redacted audit events, and reviewing release-blocking control failures.",
+    "outcome": "The candidate passes 101 of 120 cases, compared with 86 for the baseline. The full gate stays blocked because required checks and independent reviews remain unresolved.",
+    "scope": "The hosted demo uses a read-only, synthetic snapshot. Counts apply to this benchmark and do not represent production traffic.",
+    "stack": ["FastAPI", "React", "TypeScript"],
+    "image": {
+      "src": "/assets/security-overview.webp",
+      "alt": "Dark GenAI Security Lab dashboard with case summary and release gate status",
+      "width": 1200,
+      "height": 750,
+      "caption": "The read-only lab overview with evaluation counts and release-gate status."
+    },
+    "links": [
+      {"label": "Open demo", "url": "https://panwaranubhav07.github.io/genai-security-lab/"},
+      {"label": "Source & documentation", "url": "https://github.com/panwaranubhav07/genai-security-lab"}
+    ]
+  },
+  {
+    "slug": "coding-agent-evaluation-work-sample",
+    "title": "Coding Agent Evaluation Work Sample",
+    "category": "Benchmark QA",
+    "status": "Public source",
+    "summary": "A small, runnable Python review of CSV deduplication edge cases, with fixtures and regression tests.",
+    "problem": "Removing exact duplicate rows requires preserving distinct records that share an identifier and keeping field values as text.",
+    "approach": "I wrote four synthetic fixtures and compared three demonstration implementations. The runner prints expected and actual rows for each failed case.",
+    "outcome": "The first-ID implementation passes two of four fixtures. The review note explains the exact mismatch and the regression test needed to protect it.",
+    "scope": "Four small, well-formed CSV fixtures. This is a standalone example that accompanies the broader dashboard.",
+    "stack": ["Python", "unittest", "CSV"],
+    "links": [
+      {"label": "GitHub source & fixtures", "url": "https://github.com/panwaranubhav07/coding-agent-evaluation-sample"}
+    ]
+  },
+  {
+    "slug": "legal-llm-evaluation-benchmark",
+    "title": "Legal LLM Evaluation Benchmark",
+    "category": "Legal AI",
+    "status": "Research outline",
+    "summary": "A framework for reviewing legal AI answers against jurisdiction, authority, claim-level support, and reasoning quality.",
+    "problem": "A legally plausible answer may cite a real authority, yet misstate what it supports or apply it to the wrong jurisdiction.",
+    "approach": "The outline defines a review record with the question, answer, relevant authority, claim-level citation check, defect labels, and reviewer rationale.",
+    "outcome": "The current artifact is this framework outline. It describes what a reviewer would check and how findings would be recorded.",
+    "scope": "A research outline for evaluation design.",
+    "stack": ["Citation review", "Evaluation rubrics"],
+    "links": []
+  },
+  {
+    "slug": "ai-customer-support",
+    "title": "AI Customer Support Case Study",
+    "category": "AI workflows",
+    "status": "Earlier case study",
+    "summary": "A portfolio walkthrough of a support workflow that connects response generation, routing, and escalation.",
+    "problem": "A support workflow needs a clear way to route routine questions and hand off requests that require human judgment.",
+    "approach": "The walkthrough presents the components of an AI-assisted support workflow and how common queries and escalations are organized.",
+    "outcome": "The linked case-study page is the original project walkthrough.",
+    "scope": "An earlier portfolio project presented as a workflow design.",
+    "stack": ["Support automation", "Workflow design"],
+    "links": [
+      {"label": "Original case study", "url": "https://ai-case-study1.netlify.app/"}
+    ]
+  },
+  {
+    "slug": "prompt-optimization-framework",
+    "title": "Prompt Optimization Framework",
+    "category": "AI workflows",
+    "status": "Earlier project",
+    "summary": "An earlier prompt-design project with two companion prototypes for résumé feedback and interview practice.",
+    "problem": "Different tasks require prompts with clear inputs, evaluation criteria, and output formats.",
+    "approach": "The project groups two examples from my earlier portfolio. The résumé prototype organizes document feedback, and the interview prototype structures practice around a target role.",
+    "outcome": "Both companion prototypes are available through their original project links.",
+    "scope": "A portfolio framework entry with two linked prototypes.",
+    "stack": ["Prompt design", "Structured feedback"],
+    "links": [
+      {"label": "Résumé analyzer", "url": "https://ai-resume-analyzer-offline.netlify.app/"},
+      {"label": "Interview simulator", "url": "https://ai-interview-simulator-offline.netlify.app/"}
+    ]
+  },
+  {
+    "slug": "ai-resume-analyzer",
+    "title": "AI Résumé Analyzer",
+    "category": "Career tools",
+    "status": "Prototype",
+    "summary": "A résumé feedback prototype that organizes document review into a browser-based workflow.",
+    "problem": "Résumé feedback is easier to act on when gaps and comments are grouped by criteria.",
+    "approach": "The prototype presents a guided workflow for entering résumé information and reviewing feedback.",
+    "outcome": "The original hosted prototype is available to explore.",
+    "scope": "An earlier career-tool prototype.",
+    "stack": ["Browser UI", "Content review"],
+    "links": [
+      {"label": "Open prototype", "url": "https://ai-resume-analyzer-offline.netlify.app/"}
+    ]
+  },
+  {
+    "slug": "ai-interview-simulator",
+    "title": "AI Interview Simulator",
+    "category": "Career tools",
+    "status": "Prototype",
+    "summary": "A browser prototype for practicing interview questions and reviewing structured feedback.",
+    "problem": "Interview preparation benefits from a repeatable way to work through likely questions.",
+    "approach": "The prototype organizes interview practice into a focused question-and-answer flow.",
+    "outcome": "The original hosted prototype is available to explore.",
+    "scope": "An earlier career-tool prototype.",
+    "stack": ["Browser UI", "Interview practice"],
+    "links": [
+      {"label": "Open prototype", "url": "https://ai-interview-simulator-offline.netlify.app/"}
+    ]
+  },
+  {
+    "slug": "portfolio-website",
+    "title": "Personal Portfolio Website",
+    "category": "Web development",
+    "status": "Public source",
+    "summary": "A static portfolio that turns one project catalog into a homepage, work index, and permanent case-study pages.",
+    "problem": "Project descriptions and evidence links can drift when the same information is maintained on multiple pages.",
+    "approach": "I use one structured catalog and a shared static build to generate the project views under stable routes.",
+    "outcome": "The source, publishing workflow, and project evidence links are maintained together in the portfolio repository.",
+    "scope": "A public website for presenting my work and selected evidence.",
+    "stack": ["HTML", "CSS", "JavaScript"],
+    "links": [
+      {"label": "Website source", "url": "https://github.com/panwaranubhav07/portfolio"}
+    ]
+  }
+]
