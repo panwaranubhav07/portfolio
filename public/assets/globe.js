@@ -1,98 +1,106 @@
-// Interactive hero Earth (homepage only).
-// 1. Renders the Earth on a canvas as a lit sphere from an original
-//    equirectangular texture (earth.jpg) plus a city-lights map. The CSS globe
-//    underneath stays visible if the canvas or an image is unavailable.
-// 2. Drag sideways (mouse, or a deliberate horizontal touch) or use the arrow
-//    keys on the focused Earth to turn it. The scene's --day value moves
-//    continuously Night -> Dawn -> Day and back while the surface turns.
-// 3. On release: with a manual theme, the scene settles to the nearer of Day
-//    and Night and that becomes the saved theme (same as the header switch).
-//    In Auto, the turn is a preview and the scene eases back to the clock
-//    theme. A click, a tiny movement, a vertical swipe, Escape, or a cancelled
-//    touch leaves the preference untouched.
-// Work stops while the hero is off screen or the tab is hidden; with Pause
-// motion or reduced motion the Earth stays still and theme changes land at once.
+// Orbital hero (homepage only): a WebGL Earth horizon with atmosphere and sun.
+//
+// Geometry: Earth's projected diameter D = --earth-k x hero width. Its centre
+// is at (width / 2, hero bottom + D / 4), so the top quarter shows as a wide
+// arc whose apex is centred. CSS reserves exactly that space, so the canvas,
+// the static fallback image and the drag band always agree.
+//
+// Lighting: one value, day (0 night, .5 dawn, 1 day), sets the sun position,
+// the light direction, the atmosphere colour, city lights and the local star
+// fade. The site theme sets the baseline. Dragging the Earth sideways, or the
+// arrow keys on it, previews other values in the hero only and never changes
+// the saved theme. In Auto the preview eases back to the local-time baseline
+// after a short pause; with a manual theme it stays until the theme changes.
+//
+// Textures: NASA Blue Marble (June 2004) and Black Marble (2016), plus an
+// original cloud map; see tools/earth/prepare-assets.py. If WebGL or a texture
+// is unavailable, the static render (.earth-fallback) stays in place.
 (() => {
   const hero = document.querySelector('.hero-orbital');
-  const globe = hero && hero.querySelector('.globe');
-  const hit = hero && hero.querySelector('.globe-hit');
-  const map = hero && hero.querySelector('.globe-map');
-  const themes = window.portfolioTheme;
-  if (!globe || !hit || !themes) return;
+  const canvas = hero && hero.querySelector('.earth-canvas');
+  const hit = hero && hero.querySelector('.earth-hit');
+  if (!hero || !canvas || !hit) return;
   const root = document.documentElement;
+  const themes = window.portfolioTheme;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const coarse = window.matchMedia('(pointer: coarse)');
   const still = () => root.dataset.motion === 'off' || reduce.matches;
+  const auto = () => (themes ? themes.preference() : 'auto') === 'auto';
+  const baseline = () => (root.dataset.theme === 'day' ? 1 : 0);
 
-  const MOUSE_SLOP = 6;       // px before a mouse press becomes a drag
-  const TOUCH_SLOP = 10;      // px before a touch counts as a horizontal drag
-  const TURN = 0.85;          // globe widths of drag for Night -> Day
-  const KEY_STEP = 0.1;       // --day change per arrow key
-  const KEY_SETTLE = 1400;    // ms after the last key before the scene settles
-  const SPIN = (Math.PI * 2) / 240000; // one turn every four minutes
-  const START = 0.7;          // radians: longitude facing the viewer (~40°E)
+  const DRAG_DAY = 2.4;        // day change per hero width of drag
+  const DRAG_TURN = 1.1;       // radians of rotation per hero width of drag
+  const KEY_DAY = 0.08;
+  const KEY_TURN = 0.05;
+  const RETURN_AFTER = 2200;   // ms of quiet before Auto eases back
+  const SPIN = (Math.PI * 2) / 1200000;  // one turn in twenty minutes
+  const START = -0.62;         // longitude offset: Africa, Europe and India face the viewer
 
-  const wrap = (value, period) => ((value % period) + period) % period;
-  // Phase 0 = night, 1 = day, 2 = night again; --day follows a triangle wave.
-  const dayAt = phase => 1 - Math.abs(wrap(phase, 2) - 1);
-  const shownDay = () => {
-    const value = parseFloat(getComputedStyle(hero).getPropertyValue('--day'));
-    return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
-  };
+  const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+  const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-  let rotation = START;
-  let live = null;            // --day while a drag or key preview is active
+  // Critically damped follower: no overshoot, no jump.
+  function spring(value) {
+    return {
+      value, target: value, vel: 0, omega: 12,
+      step(dt) {
+        const x = this.value - this.target;
+        if (Math.abs(x) < 1e-4 && Math.abs(this.vel) < 1e-4) { this.value = this.target; this.vel = 0; return false; }
+        const w = this.omega, e = Math.exp(-w * dt), k = this.vel + w * x;
+        this.value = this.target + (x + k * dt) * e;
+        this.vel = (this.vel - w * k * dt) * e;
+        return true;
+      },
+      jump(v) { this.value = this.target = v; this.vel = 0; },
+    };
+  }
+
+  const day = spring(baseline());
+  const turn = spring(0);      // drag and keyboard rotation
+  const nudge = spring(0);     // slow pointer response of the Earth
+  nudge.omega = 2.5;
+  let spin = 0;
+  let previewing = false;
+  let returnTimer = 0;
   let drag = null;
-  let keyTimer = 0;
-  let renderer = { wake() {} };
 
-  /* ---------- Scene value ---------- */
+  /* ---------- Preview state ---------- */
 
-  function preview(day) {
-    live = day;
-    hero.style.setProperty('--day', day.toFixed(4));
-    const scene = day >= 0.5 ? 'day' : 'night';
-    if (hero.dataset.scene !== scene) hero.dataset.scene = scene;
-    describe(day);
-    renderer.wake();
-  }
-
-  // Removing the live value and applying the theme in the same frame lets the
-  // scene ease from where it was released (instantly with motion off).
-  function settle(day, cancelled) {
-    clearTimeout(keyTimer);
-    live = null;
-    hero.classList.remove('is-dragging');
-    hero.style.removeProperty('--day');
-    delete hero.dataset.scene;
-    if (!cancelled) {
-      if (themes.preference() === 'auto') {
-        hero.classList.add('is-returning');
-        setTimeout(() => hero.classList.remove('is-returning'), 1000);
-      } else {
-        themes.choose(day >= 0.5 ? 'day' : 'night');
-      }
-    }
+  function setDay(value, omega) {
+    day.target = clamp(value);
+    day.omega = omega;
+    if (still()) day.jump(day.target);
     describe();
-    renderer.wake();
+    wake();
   }
 
-  // CSS fallback globe: slide the flat map with the turn.
-  function setSurface() {
-    if (!map) return;
-    const width = globe.clientWidth || 1;
-    const shift = (START - rotation) * (width / 2);
-    map.style.setProperty('--drag', `${(wrap(shift, width * 2) - width * 2).toFixed(1)}px`);
+  function scheduleReturn() {
+    clearTimeout(returnTimer);
+    if (!previewing || !auto()) return;
+    returnTimer = setTimeout(() => {
+      if (drag) return;
+      previewing = false;
+      setDay(baseline(), 4.2);
+    }, RETURN_AFTER);
   }
+
+  function endPreview() {
+    clearTimeout(returnTimer);
+    previewing = false;
+    setDay(baseline(), 5);
+  }
+
+  // The theme switch (or Auto's clock) changed the baseline: follow it.
+  new MutationObserver(() => endPreview()).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
   /* ---------- Pointer ---------- */
 
   hit.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || drag) return;
+    if (event.button !== 0) return;
+    if (drag) { cancelDrag(); return; }            // a second finger: let the browser pinch
     drag = {
-      id: event.pointerId, type: event.pointerType, x: event.clientX, y: event.clientY,
-      active: false, width: globe.getBoundingClientRect().width,
-      phase: live ?? shownDay(), day: null, rotation,
+      id: event.pointerId, type: event.pointerType, x: event.clientX, y: event.clientY, active: false,
+      width: hero.clientWidth || 1, day: day.target, turn: turn.target,
     };
     if (event.pointerType === 'mouse') {
       event.preventDefault();
@@ -102,259 +110,399 @@
 
   hit.addEventListener('pointermove', event => {
     if (!drag || event.pointerId !== drag.id) return;
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
     if (!drag.active) {
-      if (drag.type === 'mouse') {
-        if (Math.abs(dx) < MOUSE_SLOP) return;
-      } else {
-        if (Math.abs(dx) < TOUCH_SLOP && Math.abs(dy) < TOUCH_SLOP) return;
-        if (Math.abs(dy) >= Math.abs(dx)) { drag = null; return; } // a scroll, not a turn
+      if (drag.type === 'mouse') { if (Math.abs(dx) < 4) return; }
+      else {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (Math.abs(dy) >= Math.abs(dx)) { drag = null; return; }   // vertical: the page scrolls
       }
       drag.active = true;
-      clearTimeout(keyTimer);
-      hero.classList.remove('is-returning');
+      clearTimeout(returnTimer);
+      previewing = true;
       hero.classList.add('is-dragging');
-      try { hit.setPointerCapture(event.pointerId); } catch { /* pointer already gone */ }
+      try { hit.setPointerCapture(event.pointerId); } catch { /* pointer gone */ }
     }
-    drag.day = dayAt(drag.phase + dx / (drag.width * TURN));
-    rotation = drag.rotation - dx / (drag.width / 2);
-    setSurface();
-    preview(drag.day);
+    const u = dx / drag.width;
+    turn.target = drag.turn - u * DRAG_TURN;
+    turn.omega = 22;
+    setDay(drag.day + u * DRAG_DAY, 22);
   });
 
-  function endDrag(event, cancelled) {
+  function finishDrag(event) {
     if (!drag || (event && event.pointerId !== drag.id)) return;
-    const finished = drag;
-    drag = null;
-    if (finished.active) settle(finished.day, cancelled);
+    const was = drag; drag = null;
+    hero.classList.remove('is-dragging');
+    if (!was.active) return;
+    day.omega = 14; turn.omega = 14;              // short, gentle settle
+    scheduleReturn();
   }
-  hit.addEventListener('pointerup', event => endDrag(event, false));
-  hit.addEventListener('pointercancel', event => endDrag(event, true));
-  hit.addEventListener('lostpointercapture', event => { if (drag && drag.active) endDrag(event, true); });
-  window.addEventListener('blur', () => { if (drag) endDrag(null, true); });
-  window.addEventListener('keydown', event => { if (event.key === 'Escape' && drag) endDrag(null, true); });
+  function cancelDrag() {
+    if (!drag) return;
+    const was = drag; drag = null;
+    hero.classList.remove('is-dragging');
+    if (!was.active) return;
+    turn.target = was.turn; turn.omega = 10;
+    setDay(was.day, 10);
+    scheduleReturn();
+  }
+  hit.addEventListener('pointerup', finishDrag);
+  hit.addEventListener('pointercancel', cancelDrag);
+  hit.addEventListener('lostpointercapture', event => { if (drag && drag.active && event.pointerId === drag.id) finishDrag(event); });
+  window.addEventListener('blur', cancelDrag);
 
-  /* ---------- Keyboard: the Earth is a slider from Night to Day ---------- */
+  // The Earth answers the pointer slowly (a slight turn); the silhouette stays put.
+  hero.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || still() || drag) return;
+    const box = hero.getBoundingClientRect();
+    nudge.target = ((event.clientX - box.left) / box.width - 0.5) * 0.035;
+    wake();
+  });
+  hero.addEventListener('pointerleave', () => { nudge.target = 0; wake(); });
+
+  /* ---------- Keyboard: the Earth is a slider ---------- */
 
   hit.tabIndex = 0;
   hit.setAttribute('role', 'slider');
   hit.setAttribute('aria-valuemin', '0');
   hit.setAttribute('aria-valuemax', '100');
   hit.setAttribute('aria-describedby', 'globe-cue');
-  hit.setAttribute('aria-label', 'Rotate Earth between Night and Day');
 
-  function describe(day = live ?? (root.dataset.theme === 'day' ? 1 : 0)) {
-    const label = day < 0.3 ? 'Night' : day > 0.7 ? 'Day' : 'Dawn';
-    hit.setAttribute('aria-valuenow', String(Math.round(day * 100)));
-    hit.setAttribute('aria-valuetext', live === null ? label : `${label} (preview)`);
+  function describe() {
+    const v = day.target;
+    const label = v < 0.3 ? 'Night' : v > 0.7 ? 'Day' : 'Dawn';
+    hit.setAttribute('aria-valuenow', String(Math.round(v * 100)));
+    hit.setAttribute('aria-valuetext', previewing ? `${label} (preview)` : label);
   }
 
   hit.addEventListener('keydown', event => {
-    const current = live ?? shownDay();
-    let next;
+    let next = day.target, dir = 0;
     switch (event.key) {
-      case 'ArrowRight': case 'ArrowUp': next = current + KEY_STEP; break;
-      case 'ArrowLeft': case 'ArrowDown': next = current - KEY_STEP; break;
-      case 'PageUp': next = current + 0.25; break;
-      case 'PageDown': next = current - 0.25; break;
-      case 'Home': next = 0; break;
-      case 'End': next = 1; break;
-      case 'Enter': case ' ':
-        if (live !== null) { event.preventDefault(); settle(live, false); }
-        return;
-      case 'Escape':
-        if (live !== null) { event.preventDefault(); settle(live, true); }
-        return;
+      case 'ArrowRight': case 'ArrowUp': next += KEY_DAY; dir = 1; break;
+      case 'ArrowLeft': case 'ArrowDown': next -= KEY_DAY; dir = -1; break;
+      case 'PageUp': next += 0.25; dir = 1; break;
+      case 'PageDown': next -= 0.25; dir = -1; break;
+      case 'Home': next = 0; dir = -1; break;
+      case 'End': next = 1; dir = 1; break;
+      case 'Escape': if (previewing) { event.preventDefault(); endPreview(); } return;
       default: return;
     }
     event.preventDefault();
-    next = Math.min(1, Math.max(0, next));
-    hero.classList.remove('is-returning');
-    rotation -= (next - current) * TURN * 2;
-    setSurface();
-    preview(next);
-    clearTimeout(keyTimer);
-    keyTimer = setTimeout(() => { if (live !== null && !drag) settle(live, false); }, KEY_SETTLE);
+    previewing = true;
+    turn.target -= dir * KEY_TURN; turn.omega = 9;
+    setDay(next, 9);
+    scheduleReturn();
   });
-  hit.addEventListener('blur', () => { if (live !== null && !drag) settle(live, false); });
 
-  /* ---------- Canvas renderer ---------- */
+  /* ---------- Renderer ---------- */
 
-  renderer = (() => {
-    const idle = { wake() {} };
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext && canvas.getContext('2d');
-    if (!context || !window.Image || !window.ResizeObserver) return idle;
-    canvas.className = 'globe-canvas';
-    canvas.setAttribute('aria-hidden', 'true');
-
-    const TEX_W = 1536, TEX_H = 768, LIGHT_W = 1024, LIGHT_H = 512;
-    const TILT = 0.36;        // the north pole leans toward the viewer
-    let tex = null, lights = null, image = null, size = 0;
-    let inside, lonCol, row, nx, ny, nz, edge;
-    let frame = 0, ready = false, visible = true, lastTime = 0, lastDraw = 0, lastDay = -1, lastRotation = NaN, quiet = 0;
-
-    function pixels(src, width, height) {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        img.decoding = 'async';
-        img.onload = () => {
-          try {
-            const buffer = document.createElement('canvas');
-            buffer.width = width; buffer.height = height;
-            const ctx = buffer.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
-            resolve(ctx.getImageData(0, 0, width, height).data);
-          } catch (error) { reject(error); }
-        };
-        img.onerror = reject;
-        img.src = src;
-      });
-    }
-
-    function geometry() {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      const cap = coarse.matches ? 560 : 760;
-      const next = Math.max(64, Math.min(cap, Math.round(globe.clientWidth * ratio)));
-      if (next === size && image) return;
-      size = next;
-      canvas.width = canvas.height = size;
-      image = context.createImageData(size, size);
-      const count = size * size;
-      const list = [];
-      lonCol = new Float32Array(count); row = new Int32Array(count);
-      nx = new Float32Array(count); ny = new Float32Array(count); nz = new Float32Array(count); edge = new Float32Array(count);
-      const half = size / 2, cosT = Math.cos(TILT), sinT = Math.sin(TILT);
-      for (let j = 0; j < size; j++) {
-        for (let i = 0; i < size; i++) {
-          const x = (i + 0.5 - half) / half, y = (j + 0.5 - half) / half;
-          const r = Math.hypot(x, y);
-          const coverage = Math.min(1, Math.max(0, (1 - r) * half + 0.5));
-          if (coverage <= 0) continue;
-          const k = j * size + i;
-          const z = Math.sqrt(Math.max(0, 1 - Math.min(1, r * r)));
-          // Screen axes: x right, y down, z toward the viewer.
-          // Up = (0, -cosT, sinT); forward = (0, sinT, cosT).
-          const lat = Math.asin(Math.max(-1, Math.min(1, -y * cosT + z * sinT)));
-          const lon = Math.atan2(x, y * sinT + z * cosT);
-          lonCol[k] = (lon / (Math.PI * 2) + 0.5) * TEX_W;
-          row[k] = Math.min(TEX_H - 1, Math.max(0, Math.floor((0.5 - lat / Math.PI) * TEX_H)));
-          nx[k] = x; ny[k] = y; nz[k] = z; edge[k] = coverage;
-          list.push(k);
-        }
-      }
-      inside = Int32Array.from(list);
-      lastDay = -1;
-    }
-
-    function draw(day) {
-      const data = image.data;
-      // Sun direction: behind the Earth at Night, at the limb at Dawn, in front
-      // and to the upper right by Day (matches the CSS sun position).
-      const angle = (108 - day * 58) * Math.PI / 180;
-      const sz = Math.max(-1, Math.min(0.8, -1 + 1.75 * day));
-      const spread = Math.sqrt(1 - sz * sz);
-      const sx = Math.sin(angle) * spread, sy = -Math.cos(angle) * spread;
-      const dawn = 1 - Math.abs(2 * day - 1);
-      const shift = (rotation / (Math.PI * 2)) * TEX_W;
-      const lightScale = LIGHT_W / TEX_W;
-      for (let n = 0; n < inside.length; n++) {
-        const k = inside[n];
-        let c = lonCol[k] + shift;
-        c -= TEX_W * Math.floor(c / TEX_W);
-        const col = c | 0;
-        const t = (row[k] * TEX_W + col) * 4;
-        const r = tex[t], g = tex[t + 1], b = tex[t + 2];
-        const x = nx[k], y = ny[k], z = nz[k];
-        const d = x * sx + y * sy + z * sz;
-        let lit = (d + 0.1) / 0.28;
-        lit = lit < 0 ? 0 : lit > 1 ? 1 : lit;
-        lit = lit * lit * (3 - 2 * lit);
-        const bright = 0.34 + 0.86 * Math.sqrt(d > 0 ? d : 0);
-        const limb = 0.6 + 0.4 * z;
-        // Night side: a dim, cool surface with a faint fill from the upper
-        // left, plus warm city lights.
-        let fill = -0.5 * x - 0.55 * y + 0.67 * z;
-        fill = 0.62 + 0.55 * (fill > 0 ? fill : 0);
-        let city = 0;
-        if (lights) {
-          const lr = Math.min(LIGHT_H - 1, (row[k] * lightScale) | 0);
-          city = lights[(lr * LIGHT_W + ((col * lightScale) | 0)) * 4] / 255;
-        }
-        const glow = city * city * (1 - lit) * 0.9;
-        const nr = r * 0.12 * fill + 255 * glow;
-        const ng = g * 0.2 * fill + 200 * glow;
-        const nb = b * 0.42 * fill + 130 * glow;
-        const dr = r * bright, dg = g * bright, db = b * bright * 0.98;
-        // A narrow warm band along the terminator at dawn.
-        const q = (d - 0.02) / 0.075;
-        const band = dawn * Math.exp(-q * q) * 0.3;
-        const rr = (nr + (dr - nr) * lit) * limb + 255 * band;
-        const gg = (ng + (dg - ng) * lit) * limb + 132 * band;
-        const bb = (nb + (db - nb) * lit) * limb + 64 * band;
-        const o = k * 4;
-        data[o] = rr > 255 ? 255 : rr;
-        data[o + 1] = gg > 255 ? 255 : gg;
-        data[o + 2] = bb > 255 ? 255 : bb;
-        data[o + 3] = edge[k] * 255;
-      }
-      context.putImageData(image, 0, 0);
-      lastDay = day;
-      lastRotation = rotation;
-    }
-
-    const spinning = () => !still() && !drag && live === null;
-
-    function tick(time) {
-      frame = 0;
-      if (!ready || !visible || document.hidden) { lastTime = 0; return; }
-      const elapsed = lastTime ? Math.min(time - lastTime, 100) : 16;
-      lastTime = time;
-      if (spinning()) rotation -= elapsed * SPIN;
-      const day = live ?? shownDay();
-      const changed = Math.abs(day - lastDay) > 0.0004 || (!spinning() && rotation !== lastRotation);
-      const due = spinning() && time - lastDraw > (coarse.matches ? 66 : 40);
-      if (changed || due) { draw(day); lastDraw = time; quiet = 0; } else quiet++;
-      // Keep running while spinning, interacting, or easing; then stop.
-      if (spinning() || drag || live !== null || quiet < 12) frame = requestAnimationFrame(tick);
-    }
-
-    function wake() {
-      if (!frame && ready && visible && !document.hidden) { quiet = 0; frame = requestAnimationFrame(tick); }
-    }
-
-    function start() {
-      Promise.all([
-        pixels('/assets/earth.jpg', TEX_W, TEX_H),
-        pixels('/assets/earth-lights.jpg', LIGHT_W, LIGHT_H).catch(() => null),
-      ]).then(([surface, night]) => {
-        tex = surface;
-        lights = night;
-        geometry();
-        draw(live ?? shownDay());
-        globe.insertBefore(canvas, globe.querySelector('.globe-atmo'));
-        ready = true;
-        requestAnimationFrame(() => globe.classList.add('has-canvas'));
-        new ResizeObserver(() => { geometry(); draw(live ?? shownDay()); }).observe(globe);
-        wake();
-      }).catch(() => { /* keep the CSS globe */ });
-    }
-
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(entries => {
-        visible = entries[entries.length - 1].isIntersecting;
-        if (visible) wake();
-      }).observe(hero);
-    }
-    document.addEventListener('visibilitychange', wake);
-    new MutationObserver(wake).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-motion'] });
-    reduce.addEventListener('change', wake);
-    if (document.readyState === 'complete') start();
-    else window.addEventListener('load', start, { once: true });
-    return { wake };
-  })();
-
+  let wake = () => {};
   describe();
-  new MutationObserver(() => { if (live === null) describe(); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
+  // Without a working renderer the static image stays, and the Earth is not
+  // offered as a control (the cue is hidden by CSS until .has-earth is set).
+  function disable() {
+    for (const name of ['role', 'tabindex', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext', 'aria-describedby']) hit.removeAttribute(name);
+    hit.style.pointerEvents = 'none';
+    cancelDrag();
+  }
+
+  const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+  if (!gl) { disable(); return; }
+
+  const VERT = 'attribute vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }';
+  const FRAG = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 uSize;     // hero size, CSS px
+uniform float uScale;   // device px per CSS px
+uniform vec2 uC;        // sphere centre, CSS px, y down
+uniform float uR;       // sphere radius, CSS px
+uniform float uRot;     // longitude offset
+uniform float uDay;     // 0 night, .5 dawn, 1 day
+uniform vec2 uSun;      // sun centre, CSS px
+uniform float uSunR;    // sun radius, CSS px
+uniform vec3 uL;        // direction to the sun: x right, y up, z toward the viewer
+uniform vec3 uBg;       // colour of the next section
+uniform vec2 uFade;     // y where the fade into the next section starts and ends
+uniform float uAtmo;    // atmosphere thickness, radius units
+uniform float uCloud;   // cloud drift
+uniform sampler2D tDay;
+uniform sampler2D tLights;
+uniform sampler2D tClouds;
+
+const float PI = 3.141592653589793;
+// The globe leans toward the viewer so the visible cap shows the tropics to
+// mid-northern latitudes rather than the pole.
+const vec3 NORTH = vec3(0.0, 0.819, -0.574);
+const vec3 EAST = vec3(1.0, 0.0, 0.0);
+const vec3 FRONT = vec3(0.0, 0.574, 0.819);
+
+float maxc(vec3 v) { return max(v.r, max(v.g, v.b)); }
+
+void main() {
+  vec2 p = vec2(gl_FragCoord.x / uScale, uSize.y - gl_FragCoord.y / uScale);
+  vec2 q = (p - uC) / uR;
+  float r = length(q);
+  float px = 1.0 / uR;
+  float dawn = 1.0 - abs(2.0 * uDay - 1.0);
+  float dayAmt = smoothstep(0.5, 1.0, uDay);
+  float sunUp = smoothstep(0.2, 0.55, uDay);
+  float sx = (p.x - uSun.x) / uR;
+  float spread = mix(0.05, 0.9, smoothstep(0.32, 1.0, uDay));
+  float near = exp(-(sx * sx) / (spread * spread));
+
+  vec3 earth = vec3(0.0);
+  float cover = clamp((1.0 - r) / px + 0.5, 0.0, 1.0);
+  if (cover > 0.0) {
+    float z = sqrt(max(0.0, 1.0 - r * r));
+    vec3 n = vec3(q.x, -q.y, z);
+    float lat = asin(clamp(dot(n, NORTH), -1.0, 1.0));
+    float lon = atan(dot(n, EAST), dot(n, FRONT)) + uRot;
+    vec2 uv = vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI);
+    vec3 src = texture2D(tDay, uv).rgb;
+    vec3 albedo = src * src;
+    float water = smoothstep(0.015, 0.09, src.b - max(src.r, src.g * 0.9));
+    float cloud = texture2D(tClouds, uv + vec2(uCloud, 0.0)).r;
+    float shadow = texture2D(tClouds, uv + vec2(uCloud + 0.0014, 0.001)).r;
+    float city = texture2D(tLights, uv).r;
+
+    float ndl = dot(n, uL);
+    float lit = smoothstep(-0.05, 0.25, ndl) * mix(near, 1.0, dayAmt) * sunUp;
+    float diffuse = max(ndl, 0.0);
+    float cAmt = smoothstep(0.05, 0.7, cloud) * 0.9;
+
+    vec3 ground = albedo * (1.0 - 0.45 * shadow * (1.0 - cAmt));
+    ground *= mix(vec3(1.0), vec3(0.62, 0.78, 1.0), water * 0.55);
+    vec3 halfV = normalize(uL + vec3(0.0, 0.0, 1.0));
+    float spec = pow(max(dot(n, halfV), 0.0), 60.0) * water * (1.0 - cAmt);
+    vec3 dayCol = ground * (0.3 + 1.7 * diffuse) + vec3(1.0, 0.9, 0.78) * spec * 0.45;
+    vec3 cloudCol = vec3(0.93, 0.95, 1.0) * (0.16 + 1.15 * diffuse);
+    dayCol = mix(dayCol, cloudCol, cAmt);
+
+    vec3 nightCol = albedo * vec3(0.06, 0.09, 0.19) + vec3(0.006, 0.011, 0.026);
+    nightCol = mix(nightCol, vec3(0.030, 0.040, 0.068), cAmt * 0.8);
+    nightCol += vec3(1.0, 0.68, 0.36) * pow(city, 1.6) * 1.25 * (1.0 - cAmt * 0.8);
+    vec3 c = mix(nightCol, dayCol, lit);
+
+    float band = exp(-pow((ndl - 0.03) / 0.07, 2.0)) * dawn * near * sunUp;
+    c += vec3(1.0, 0.48, 0.2) * band * (0.07 + 0.32 * cAmt);
+
+    float haze = pow(1.0 - z, 4.0);
+    vec3 hazeCol = mix(vec3(0.10, 0.24, 0.72), vec3(0.58, 0.76, 1.0), dayAmt);
+    hazeCol = mix(hazeCol, vec3(1.0, 0.62, 0.36), dawn * near);
+    c += hazeCol * haze * (0.07 + 0.6 * lit + 0.45 * dawn * near * sunUp);
+
+    c = c / (1.0 + c * 0.2);
+    earth = sqrt(c);
+  }
+
+  // Atmosphere: a thin glowing edge with a soft falloff into space.
+  // Outside the limb the glow falls off into space; inside it fades out within
+  // a few pixels so it never washes over the surface.
+  float h = r > 1.0 ? r - 1.0 : (1.0 - r) * 4.0;
+  float core = exp(-h / uAtmo);
+  float wide = exp(-h / (uAtmo * 6.0));
+  vec3 glow = vec3(0.20, 0.42, 1.0) * (0.5 * core + 0.09 * wide) * (1.0 - dayAmt);
+  glow += (vec3(1.0, 0.80, 0.56) * (0.8 * core + 0.24 * wide) + vec3(1.0, 0.42, 0.16) * 0.22 * wide) * near * dawn * sunUp;
+  glow += vec3(0.62, 0.80, 1.0) * (0.85 * core + 0.4 * wide) * dayAmt;
+  glow += vec3(0.30, 0.50, 0.92) * exp(-max(r - 1.0, 0.0) / 0.11) * step(1.0, r) * dayAmt * 0.32;
+  glow *= 1.0 - cover * 0.5;
+
+  // The sun, hidden by the Earth until it crests the limb.
+  float sd = length(p - uSun);
+  float disc = clamp(uSunR - sd + 0.5, 0.0, 1.0) * (1.0 - cover);
+  float halo = exp(-sd / (uSunR * mix(2.2, 3.2, dayAmt)));
+  float corona = exp(-sd / (uSunR * mix(8.0, 11.0, dayAmt)));
+  float bloom = exp(-max(sd - uSunR, 0.0) / (uSunR * 0.7)) * (1.0 - cover);
+  vec3 sun = vec3(1.0, 0.98, 0.93) * (disc * 2.0 + bloom * 0.9);
+  sun += vec3(1.0, 0.86, 0.62) * (halo * 0.55 + corona * 0.12) * (1.0 - cover * 0.75);
+  sun *= sunUp;
+
+  vec3 add = glow + sun;
+  float a = clamp(cover + maxc(add) * (1.0 - cover), 0.0, 1.0);
+  vec3 rgb = min(earth * cover + add, vec3(a));
+
+  float f = smoothstep(uFade.x, uFade.y, p.y);
+  rgb = mix(rgb, uBg, f);
+  a = mix(a, 1.0, f);
+  gl_FragColor = vec4(rgb, a);
+}`;
+
+  function compile(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    return shader;
+  }
+
+  let program;
+  const loc = {};
+  try {
+    program = gl.createProgram();
+    gl.attachShader(program, compile(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  } catch { disable(); return; }
+  gl.useProgram(program);
+  for (const name of ['uSize', 'uScale', 'uC', 'uR', 'uRot', 'uDay', 'uSun', 'uSunR', 'uL', 'uBg', 'uFade', 'uAtmo', 'uCloud', 'tDay', 'tLights', 'tClouds']) {
+    loc[name] = gl.getUniformLocation(program, name);
+  }
+  const quad = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(program, 'aPos');
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+  gl.uniform1i(loc.tDay, 0); gl.uniform1i(loc.tLights, 1); gl.uniform1i(loc.tClouds, 2);
+
+  const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+  function texture(unit, image) {
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  const load = src => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+
+  // Geometry, refreshed on resize.
+  let W = 0, H = 0, scale = 1, D = 0, cx = 0, cy = 0, bg = [0, 0, 0];
+  function hexToRgb(value) {
+    const m = /#([0-9a-f]{6})/i.exec(value || '');
+    if (!m) return [0.024, 0.035, 0.078];
+    const n = parseInt(m[1], 16);
+    return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+  }
+  function measure() {
+    W = hero.clientWidth; H = hero.clientHeight;
+    const style = getComputedStyle(hero);
+    D = (parseFloat(style.getPropertyValue('--earth-k')) || 1.3) * W;
+    cx = W / 2; cy = H + D / 4;
+    bg = hexToRgb(style.getPropertyValue('--page-bg').trim());
+    const ratio = Math.min(window.devicePixelRatio || 1, coarse.matches ? 1.5 : 2);
+    const budget = coarse.matches ? 1.6e6 : 3.2e6;
+    scale = Math.min(ratio, Math.sqrt(budget / Math.max(1, W * H)));
+    canvas.width = Math.round(W * scale);
+    canvas.height = Math.round(H * scale);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  // Everything that depends on the light value, shared by the shader, CSS and sky.js.
+  function lightFor(d) {
+    const R = D / 2;
+    const sunR = clamp(D * 0.0062, 6, 14);
+    const sunX = Math.min(cx + D * 0.07, W * 0.66);
+    const limbY = cy - Math.sqrt(Math.max(0, R * R - (sunX - cx) ** 2));
+    const rise = -2.2 + 1.7 * smooth(0.2, 0.5, d) + 3.1 * smooth(0.5, 1, d);
+    const sunY = limbY - rise * sunR;
+    const N = [0.10, -0.35, -0.93], A = [0.12, 0.20, -0.97], B = [0.20, 0.66, 0.72];
+    const t = d < 0.5 ? smooth(0, 0.5, d) : smooth(0.5, 1, d);
+    const from = d < 0.5 ? N : A, to = d < 0.5 ? A : B;
+    const L = from.map((v, i) => v + (to[i] - v) * t);
+    const len = Math.hypot(...L);
+    return { sunX, sunY, sunR, L: L.map(v => v / len) };
+  }
+
+  let lastState = '', bgTheme = '';
+  function draw() {
+    if (bgTheme !== root.dataset.theme) {
+      bgTheme = root.dataset.theme;
+      bg = hexToRgb(getComputedStyle(hero).getPropertyValue('--page-bg').trim());
+    }
+    const d = day.value;
+    const light = lightFor(d);
+    gl.uniform2f(loc.uSize, W, H);
+    gl.uniform1f(loc.uScale, scale);
+    gl.uniform2f(loc.uC, cx, cy);
+    gl.uniform1f(loc.uR, D / 2);
+    gl.uniform1f(loc.uRot, START + spin + turn.value + nudge.value);
+    gl.uniform1f(loc.uDay, d);
+    gl.uniform2f(loc.uSun, light.sunX, light.sunY);
+    gl.uniform1f(loc.uSunR, light.sunR);
+    gl.uniform3f(loc.uL, light.L[0], light.L[1], light.L[2]);
+    gl.uniform3f(loc.uBg, bg[0], bg[1], bg[2]);
+    gl.uniform2f(loc.uFade, H - D * 0.125, H);
+    gl.uniform1f(loc.uAtmo, clamp(D * 0.0055, 4, 13) / (D / 2));
+    gl.uniform1f(loc.uCloud, spin * -0.012);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    // Share the light with CSS (galaxy and star fade) and sky.js (local star fade).
+    const state = d.toFixed(3);
+    if (state !== lastState) {
+      lastState = state;
+      hero.style.setProperty('--day', state);
+      hero.dispatchEvent(new CustomEvent('orbit:light', { detail: { day: d, sunX: light.sunX, sunY: light.sunY } }));
+    }
+  }
+
+  let ready = false, visible = true, frame = 0, last = 0, lastDraw = 0, dirty = true;
+  function tick(now) {
+    frame = 0;
+    if (!ready || !visible || document.hidden) { last = 0; return; }
+    const dt = last ? Math.min((now - last) / 1000, 0.05) : 1 / 60;
+    last = now;
+    let moving = day.step(dt);
+    moving = turn.step(dt) || moving;
+    moving = nudge.step(dt) || moving;
+    const spinning = !still() && !drag;
+    if (spinning) spin += dt * 1000 * SPIN;
+    const due = spinning && now - lastDraw > (coarse.matches ? 66 : 40);
+    if (moving || dirty || due) { draw(); lastDraw = now; dirty = false; }
+    if (moving || spinning || drag) frame = requestAnimationFrame(tick);
+  }
+  wake = () => {
+    dirty = true;
+    if (!frame && ready && visible && !document.hidden) frame = requestAnimationFrame(tick);
+  };
+
+  function start() {
+    const big = !coarse.matches && hero.clientWidth * Math.min(window.devicePixelRatio || 1, 2) > 1300 && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096;
+    Promise.all([
+      load(big ? '/assets/earth-day-4096.webp' : '/assets/earth-day-2048.webp'),
+      load('/assets/earth-lights-2048.webp'),
+      load('/assets/earth-clouds-2048.webp'),
+    ]).then(([surface, lights, clouds]) => {
+      texture(0, surface); texture(1, lights); texture(2, clouds);
+      measure();
+      ready = true;
+      draw();
+      requestAnimationFrame(() => hero.classList.add('has-earth'));
+      new ResizeObserver(() => { measure(); wake(); }).observe(hero);
+      wake();
+    }).catch(disable);   // keep the static render
+  }
+
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    ready = false;
+    hero.classList.remove('has-earth');
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => {
+      visible = entries[entries.length - 1].isIntersecting;
+      if (visible) wake();
+    }).observe(hero);
+  }
+  document.addEventListener('visibilitychange', () => wake());
+  new MutationObserver(() => wake()).observe(root, { attributes: true, attributeFilter: ['data-motion'] });
+  reduce.addEventListener('change', () => wake());
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, { once: true });
 })();
