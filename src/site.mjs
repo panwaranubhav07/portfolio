@@ -144,6 +144,9 @@ const motionToggle = `<button class="motion-toggle" type="button" aria-pressed="
   <span class="motion-icon" aria-hidden="true"></span><span class="motion-text">Pause motion</span>
 </button>`;
 
+// Night and Day share one scene. A single value, --day (0 = night, 1 = day),
+// drives the sky, stars, sun, and Earth lighting; dragging the globe moves it
+// continuously (public/assets/globe.js) and the theme switch eases it.
 function heroOrbital(site) {
   const { profile } = site;
   return `<section class="hero hero-orbital" aria-labelledby="hero-title">
@@ -151,13 +154,6 @@ function heroOrbital(site) {
       <div class="sky-night"></div><div class="sky-day"></div>
       <div class="starfield"><div class="stars s1"></div><div class="stars s2"></div><div class="stars s3"></div></div>
       <div class="twinkles"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="orbit orbit-a"><span class="orbit-x"><span class="orbit-y"><span class="orbit-body"></span></span></span></div>
-      <div class="orbit orbit-b"><span class="orbit-x"><span class="orbit-y"><span class="orbit-body"></span></span></span></div>
-      <div class="horizon">
-        <div class="sun"><span class="sun-halo"></span><span class="sun-core"></span></div>
-        <div class="earth"><span class="earth-surface"></span><span class="earth-day"></span><span class="earth-rim"></span></div>
-        <div class="earth-glow"></div>
-      </div>
       <canvas class="sky-canvas" width="0" height="0"></canvas>
     </div>
     <div class="wrap hero-inner">
@@ -167,6 +163,23 @@ function heroOrbital(site) {
       </h1>
       <p class="hero-copy">${esc(profile.supporting)}</p>
       ${heroActions()}
+    </div>
+    <div class="globe-stage" aria-hidden="true">
+      <div class="globe-wrap">
+        <div class="globe-halo"></div>
+        <div class="globe-dawn"></div>
+        <div class="orbit"><span class="orbit-x"><span class="orbit-y"><span class="orbit-body"></span></span></span></div>
+        <div class="sun"><span class="sun-corona"></span><span class="sun-glow"></span><span class="sun-core"></span></div>
+        <div class="globe">
+          <div class="globe-map"></div>
+          <div class="globe-tint"></div>
+          <div class="globe-light"></div>
+          <div class="globe-shade"></div>
+          <div class="globe-atmo"></div>
+        </div>
+        <div class="globe-rim"></div>
+      </div>
+      <p class="globe-cue"><svg viewBox="0 0 24 24" width="16" height="16" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M4.5 13.5a8 4.6 0 0 0 15 0M16.6 16.2l2.9-2.7 1 3.8"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M7.5 9.5a8 4.6 0 0 1 9 0" opacity=".45"/></svg>Drag to rotate</p>
     </div>
     ${motionToggle}
   </section>`;
@@ -429,7 +442,7 @@ function home(site) {
     description: site.profile.description,
     path: '/',
     body: heroOrbital(site) + about(site) + journey(site) + projectsSection(site) + skills(site) + education(site) + contact(site),
-    scripts: ['/assets/sky.js'],
+    scripts: ['/assets/sky.js', '/assets/globe.js'],
   });
 }
 

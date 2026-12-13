@@ -8,7 +8,7 @@
 @font-face { font-family: "Space Grotesk"; src: url("/assets/spacegrotesk.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 
 /* ---------- Theme tokens ---------- */
-:root, html[data-theme="night"] {
+:root, html[data-theme="night"], .hero[data-scene="night"] {
   color-scheme: dark;
   --bg: #060914;
   --bg-raise: #0a0f1f;
@@ -48,9 +48,12 @@
   --selection-text: #0b0f1e;
   --toggle-bg: #1a2242;
   --toggle-icon: #c4b5fd;
+  --ghost-line: #ffffff30;
+  --ghost-bg: #ffffff08;
+  --card-glow: #9cc2ff14;
 }
 
-html[data-theme="day"] {
+html[data-theme="day"], .hero[data-scene="day"] {
   color-scheme: light;
   --bg: #f6f3ec;
   --bg-raise: #efe9dd;
@@ -90,6 +93,9 @@ html[data-theme="day"] {
   --selection-text: #191b21;
   --toggle-bg: #ffffff;
   --toggle-icon: #c26a06;
+  --ghost-line: #191b2140;
+  --ghost-bg: #fffdf8b3;
+  --card-glow: #d9952f1c;
 }
 
 /* No JavaScript: follow the browser preference. */
@@ -108,7 +114,7 @@ html[data-theme="day"] {
     --card-shadow: 0 1px 2px #1a140a0d; --card-shadow-hover: 0 24px 50px -32px #3b2a1066;
     --table-bg: #fffdf8; --danger: #b4233c; --danger-bg: #fdecee; --danger-text: #7a1a2b;
     --focus: #0f766e; --selection-bg: #0f766e2e; --selection-text: #191b21;
-    --toggle-bg: #ffffff; --toggle-icon: #c26a06;
+    --toggle-bg: #ffffff; --toggle-icon: #c26a06; --ghost-line: #191b2140; --ghost-bg: #fffdf8b3; --card-glow: #d9952f1c;
   }
 }
 
@@ -236,24 +242,58 @@ html[data-theme="day"] .theme-name-day { display: inline; }
 }
 .button-primary { background: var(--btn-bg); color: var(--btn-text); box-shadow: var(--btn-shadow); }
 .button-primary:hover { transform: translateY(-2px); box-shadow: var(--btn-shadow-hover); }
-.button-ghost { border: 1px solid var(--tint-3); background: var(--tint); color: var(--text); }
-html[data-theme="day"] .button-ghost { border-color: #191b2140; background: #fffdf8b3; }
+.button-ghost { border: 1px solid var(--ghost-line); background: var(--ghost-bg); color: var(--text); }
 .button-ghost:hover { border-color: var(--line-strong); background: var(--tint-2); transform: translateY(-2px); }
 .button-small { min-height: 44px; padding: 0 18px; font-size: .92rem; }
 .text-link { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; color: var(--accent-2); font-weight: 600; text-decoration: none; }
 .text-link:hover { text-decoration: underline; }
 
-/* ---------- Hero scene ---------- */
-.hero { position: relative; isolation: isolate; overflow: hidden; }
-.sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.sky-night, .sky-day, .starfield, .twinkles, .sky-canvas { position: absolute; inset: 0; transition: opacity var(--scene) ease; }
-.sky-night { background: radial-gradient(120% 80% at 50% 110%, #12204f 0%, #0a1230 38%, #060914 72%); }
-.sky-day {
-  opacity: 0;
-  background:
-    radial-gradient(38% 46% at 80% 92%, #ffd99a99 0%, #ffe6bf55 45%, transparent 75%),
-    linear-gradient(180deg, #f6f3ec 0%, #f5ece0 48%, #f9e3c5 100%);
+/* ---------- Hero scene ----------
+   One number, --day (0 = night, 1 = day), drives the whole scene: sky, stars,
+   sun position, dawn warmth, and Earth lighting. The theme sets it; the theme
+   switch eases it through dawn; dragging the globe sets it directly. */
+@property --day { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+.hero { position: relative; isolation: isolate; overflow: hidden; color: var(--text); }
+.hero-orbital {
+  --day: 0;
+  --dawn: calc(1 - max(1 - 2 * var(--day), 2 * var(--day) - 1));
+  --g: clamp(228px, 68vw, 540px);
+  --sun-t: calc(108deg - var(--day) * 58deg);
+  --sun-r: calc(var(--g) * (.5 + var(--day) * .16));
+  --sun-core: max(12px, calc(var(--g) * .04));
+  --light-x: calc(50% + sin(var(--sun-t)) * 38%);
+  --light-y: calc(50% - cos(var(--sun-t)) * 38%);
+  --rim-t: calc(var(--day) * var(--sun-t));
+  --sky-light: clamp(0, (var(--day) - .45) * 5, 1);
+  --stars: clamp(0, 1 - var(--day) * 1.8, 1);
+  padding: 64px 0 clamp(64px, 8vw, 104px);
+  --scene-bg: color-mix(in srgb, #f6f3ec calc(var(--sky-light) * 100%), #060914);
+  background: linear-gradient(180deg, var(--scene-bg) 0, var(--scene-bg) calc(100% - 180px), var(--page-bg) 100%);
+  transition: --day var(--scene) cubic-bezier(.4, 0, .2, 1);
 }
+/* The page background outside the hero (not overridden by the live scene). */
+:root { --page-bg: #060914; }
+html[data-theme="day"] { --page-bg: #f6f3ec; }
+html[data-theme="day"] .hero-orbital { --day: 1; }
+.hero-orbital.is-dragging { transition: none; }
+
+/* Sky layers fade into the hero's own background, which equals the page
+   background once the theme is applied, so there is no seam with About. */
+.sky {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 260px), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 260px), transparent 100%);
+}
+.sky-night, .sky-day, .starfield, .twinkles, .sky-canvas { position: absolute; inset: 0; }
+.sky-night { background: radial-gradient(75% 48% at 50% 74%, #102352 0%, #0a1434 42%, transparent 78%), #060914; }
+.sky-day {
+  opacity: var(--sky-light);
+  background:
+    radial-gradient(60% 34% at 50% 72%, #dbe8f0 0%, #e6edf0 40%, transparent 76%),
+    linear-gradient(180deg, #f6f3ec 0%, #f6f3ec 38%, #eaeeee 62%, #f2f1ea 86%, #f6f3ec 100%);
+}
+.starfield, .twinkles, .sky-canvas { opacity: var(--stars); }
 .sky-canvas { width: 100%; height: 100%; }
 .stars { position: absolute; left: 0; top: 0; animation: star-drift 220s linear infinite; will-change: transform; }
 .stars.s2 { animation-duration: 160s; }
@@ -270,118 +310,125 @@ html[data-theme="day"] .button-ghost { border-color: #191b2140; background: #fff
 .twinkles i:nth-child(6) { left: 92%; top: 52%; animation-delay: -6s; }
 @keyframes twinkle { 0%, 100% { opacity: .15; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.15); } }
 
-.hero-orbital {
-  --rim: clamp(168px, 25vh, 232px);
-  --sun-a: 19deg;
-  --sun-size: 112px;
-  --sun-rise: -118%;
-  min-height: clamp(580px, calc(100svh - var(--header-h)), 880px);
-  display: grid; align-items: center;
-  padding: 64px 0 calc(var(--rim) + 18px);
+/* Globe stage: its own space below the introduction. */
+.globe-stage {
+  position: relative; display: grid; justify-items: center; gap: 22px;
+  margin-top: clamp(44px, 6vw, 76px); padding-top: calc(var(--g) * .14);
 }
-
-/* Horizon: a huge globe whose top emerges from below the hero. The sun sits
-   on the same circle, so it always rises from the visible horizon. */
-.horizon {
-  position: absolute; left: 50%; top: calc(100% - var(--rim)); width: max(190vw, 1500px); aspect-ratio: 1;
-  transform: translateX(-50%);
+.globe-wrap { position: relative; width: var(--g); aspect-ratio: 1; }
+.globe-halo, .globe-dawn, .globe-rim, .orbit { position: absolute; pointer-events: none; border-radius: 50%; }
+.globe-halo {
+  inset: -18%; z-index: 0;
+  background: radial-gradient(closest-side,
+    transparent 72%,
+    color-mix(in srgb, #ffffffd9 calc(var(--day) * 100%), #4b8cff66) 73.6%,
+    color-mix(in srgb, #e9f3ff59 calc(var(--day) * 100%), #3a73e024) 82%,
+    transparent 100%);
+  opacity: calc(.75 + var(--day) * .25);
 }
-.earth {
-  position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: #040a1c;
-  box-shadow: 0 -26px 90px -24px #3b82f6aa, 0 -4px 26px -8px #60a5fa88;
-  transition: box-shadow var(--scene) ease;
+.globe-dawn {
+  z-index: 0; width: 120%; aspect-ratio: 1;
+  left: calc(50% + sin(var(--sun-t)) * 50%); top: calc(50% - cos(var(--sun-t)) * 50%);
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, #ffc98bb3 0%, #ffb27a55 26%, #ff9f7a1c 52%, transparent 72%);
+  opacity: calc(var(--dawn) * 1.15 + var(--day) * .12);
 }
-.earth-surface, .earth-day, .earth-rim { position: absolute; inset: 0; border-radius: 50%; }
-.earth-surface {
-  background:
-    linear-gradient(100deg, #6aa8ff14 0%, transparent 38%, transparent 58%, #00000070 92%),
-    radial-gradient(48% 7% at 34% 0%, #3d7fd655 0%, transparent 72%),
-    radial-gradient(11% 2.6% at 29% 3.3%, #1b4a7c99 0%, transparent 72%),
-    radial-gradient(7% 1.8% at 41% 2.2%, #1a446f88 0%, transparent 72%),
-    radial-gradient(9% 2.2% at 60% 2.9%, #143a6488 0%, transparent 72%),
-    radial-gradient(13% 3.4% at 74% 4.6%, #0f2c5190 0%, transparent 72%),
-    radial-gradient(closest-side, #040a1c 86%, #081838 93%, #143d7c 98.2%, #3f82dc 99.6%, #8cc3ff 100%);
-}
-.earth-day {
-  opacity: 0; transition: opacity var(--scene) ease;
-  background:
-    linear-gradient(100deg, #ffffff10 0%, transparent 40%, #fff3d955 88%),
-    radial-gradient(50% 8% at 70% 0%, #fff1d299 0%, transparent 72%),
-    radial-gradient(11% 2.6% at 29% 3.3%, #5f9e8a99 0%, transparent 72%),
-    radial-gradient(7% 1.8% at 41% 2.2%, #7aa98c88 0%, transparent 72%),
-    radial-gradient(9% 2.2% at 60% 2.9%, #6aa18b88 0%, transparent 72%),
-    radial-gradient(13% 3.4% at 74% 4.6%, #8ab39788 0%, transparent 72%),
-    radial-gradient(closest-side, #4a83b0 84%, #6aa2cb 92%, #a2cde9 97.5%, #e2f2fb 99.5%, #ffffff 100%);
-}
-.earth-rim {
-  padding: 1.6px;
-  background: linear-gradient(90deg, transparent 24%, #4f9dff 40%, #b3dcff 50%, #4f9dff 60%, transparent 76%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor; mask-composite: exclude;
-  transition: opacity var(--scene) ease;
-}
-.earth-glow { position: absolute; left: 50%; top: -80px; width: 52%; height: 180px; transform: translateX(-50%); }
-.earth-glow::before, .earth-glow::after {
-  content: ""; position: absolute; inset: 0; border-radius: 50%; filter: blur(44px); transition: opacity var(--scene) ease;
-}
-.earth-glow::before { background: radial-gradient(closest-side, #3b82f680, #60a5fa26 60%, transparent); animation: breathe 9s ease-in-out infinite alternate; }
-.earth-glow::after { background: radial-gradient(closest-side, #ffffffcc, #fff4dd55 60%, transparent); opacity: 0; }
-@keyframes breathe { from { opacity: .65; transform: scale(.95); } to { opacity: 1; transform: scale(1.05); } }
-
-.sun {
-  position: absolute; width: var(--sun-size); aspect-ratio: 1;
-  left: 66%; top: 2.7%;
-  left: calc(50% + sin(var(--sun-a)) * 50%); top: calc(50% - cos(var(--sun-a)) * 50%);
-  transform: translate(-50%, 20%); opacity: 0;
-  transition: transform var(--scene) var(--ease), opacity var(--scene) ease;
-}
-.sun-core, .sun-halo { position: absolute; border-radius: 50%; }
-.sun-core {
-  inset: 0;
-  background: radial-gradient(circle at 42% 38%, #fff6d1 0%, #fdd772 26%, #f7a823 62%, #e5780b 100%);
-  box-shadow: 0 0 0 1px #f59e0b55, 0 0 34px 8px #fbbf2466;
-}
-.sun-halo { inset: -120%; background: radial-gradient(closest-side, #ffc865d9 0%, #ffd99a80 30%, #ffe9c23d 52%, #fff3dd14 66%, transparent 76%); }
-
 .orbit {
-  position: absolute; left: 50%; top: calc(100% - var(--rim) + 18px); border-radius: 50%;
-  border: 1px solid #9fc0ff24; transform: translate(-50%, -50%) rotate(-7deg); transition: border-color var(--scene) ease;
+  z-index: 1; left: 50%; top: 56%; width: 158%; height: 34%;
+  border: 1px solid color-mix(in srgb, #191b211f calc(var(--day) * 100%), #9fc0ff2b);
+  transform: translate(-50%, -50%) rotate(-11deg);
 }
-.orbit-a { width: max(118vw, 900px); height: max(19vw, 170px); }
-.orbit-b { width: max(92vw, 700px); height: max(14vw, 120px); border-color: #5eead41f; transform: translate(-50%, -50%) rotate(5deg); top: calc(100% - var(--rim) - 10px); }
 .orbit-x, .orbit-y { position: absolute; inset: 0; }
 .orbit-x { animation: orbit-x 46s cubic-bezier(.37, 0, .63, 1) infinite alternate; }
 .orbit-y { animation: orbit-y 46s cubic-bezier(.37, 0, .63, 1) infinite alternate; animation-delay: -23s; }
-.orbit-b .orbit-x { animation-duration: 34s; animation-direction: alternate-reverse; }
-.orbit-b .orbit-y { animation-duration: 34s; animation-delay: -17s; }
 .orbit-body {
   position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%;
-  background: #eef4ff; box-shadow: 0 0 12px 3px #8fb8ffaa; transition: background-color var(--scene), box-shadow var(--scene);
+  background: color-mix(in srgb, #0f766e calc(var(--day) * 100%), #eef4ff);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, #0f766e44 calc(var(--day) * 100%), #8fb8ffaa);
 }
-.orbit-b .orbit-body { background: #d9fff8; box-shadow: 0 0 12px 3px #5eead499; }
 @keyframes orbit-x { from { transform: translateX(-50%); } to { transform: translateX(50%); } }
 @keyframes orbit-y { from { transform: translateY(-50%); } to { transform: translateY(50%); } }
 
-/* Day art direction for the same scene. */
-html[data-theme="day"] .sky-night, html[data-theme="day"] .starfield,
-html[data-theme="day"] .twinkles, html[data-theme="day"] .sky-canvas { opacity: 0; }
-html[data-theme="day"] .sky-day, html[data-theme="day"] .earth-day { opacity: 1; }
-html[data-theme="day"] .earth-rim { opacity: .55; }
-html[data-theme="day"] .earth { box-shadow: 0 -26px 90px -24px #ffffffee, 0 -4px 26px -8px #bfe4ffcc; }
-html[data-theme="day"] .earth-glow::before { opacity: 0; animation: none; }
-html[data-theme="day"] .earth-glow::after { opacity: 1; }
-html[data-theme="day"] .sun { transform: translate(-50%, var(--sun-rise)); opacity: 1; }
-html[data-theme="day"] .orbit { border-color: #191b211c; }
-html[data-theme="day"] .orbit-body { background: #c26a06; box-shadow: 0 0 8px 2px #f59e0b55; }
-html[data-theme="day"] .orbit-b .orbit-body { background: #0f766e; box-shadow: 0 0 8px 2px #0f766e44; }
+/* A distant sun: small warm-white core, pale gold glow, near-transparent corona.
+   It rises from behind the globe's sunward limb as --day grows. */
+.sun {
+  position: absolute; z-index: 1; width: 0; height: 0;
+  left: calc(50% + sin(var(--sun-t)) * var(--sun-r));
+  top: calc(50% - cos(var(--sun-t)) * var(--sun-r));
+  opacity: clamp(0, (var(--day) - .16) * 2.4, 1);
+}
+.sun > span { position: absolute; left: 0; top: 0; border-radius: 50%; transform: translate(-50%, -50%); }
+.sun-core {
+  width: var(--sun-core); height: var(--sun-core);
+  background: radial-gradient(circle, #ffffff 0%, #fffaf0 38%, #ffeebe 70%, #ffe1a0 100%);
+  box-shadow: 0 0 calc(var(--sun-core) * .5) calc(var(--sun-core) * .18) #fff6dccc, 0 0 calc(var(--sun-core) * 1.4) calc(var(--sun-core) * .3) #ffe2a066;
+}
+.sun-glow { width: calc(var(--sun-core) * 5); height: calc(var(--sun-core) * 5); background: radial-gradient(circle, #fff2cfb3 0%, #ffe6ad59 22%, #ffdb9a1f 50%, transparent 72%); }
+.sun-corona { width: calc(var(--sun-core) * 16); height: calc(var(--sun-core) * 16); background: radial-gradient(circle, #fff0cf33 0%, #ffe9c114 28%, #ffe9c108 50%, transparent 70%); }
+
+.globe {
+  position: absolute; inset: 0; z-index: 2; border-radius: 50%; overflow: hidden;
+  background: #061029; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent; transform: translateZ(0);
+}
+html:not(.js) .globe { cursor: default; }
+.hero-orbital.is-dragging .globe { cursor: grabbing; }
+.globe > div { position: absolute; inset: 0; pointer-events: none; }
+.globe-map {
+  right: auto !important; width: 600%;
+  background: url("/assets/earth.svg") 0 0 / calc(100% / 3) 100% repeat-x;
+  translate: var(--drag, 0px) 0;
+  animation: globe-spin 260s linear infinite;
+}
+@keyframes globe-spin { from { transform: translateX(0); } to { transform: translateX(calc(-100% / 3)); } }
+.globe-tint { background: #2a3d74; mix-blend-mode: multiply; opacity: calc(1 - var(--day) * .94); }
+.globe-light {
+  mix-blend-mode: screen;
+  background: radial-gradient(circle at var(--light-x) var(--light-y),
+    color-mix(in srgb, #fff6e04d calc(100% - var(--dawn) * 70%), #ffad6b80) 0%, transparent 58%);
+  opacity: clamp(0, var(--day) * .9 + var(--dawn) * .7, 1);
+}
+.globe-shade {
+  background:
+    radial-gradient(circle at var(--light-x) var(--light-y), transparent 0, transparent calc(6% + var(--day) * 26%), #030816 calc(48% + var(--day) * 34%)),
+    radial-gradient(circle at 50% 50%, transparent 58%, #02061266 100%);
+  opacity: calc(.9 - var(--day) * .3);
+}
+.globe-atmo {
+  background:
+    radial-gradient(circle at var(--light-x) var(--light-y), color-mix(in srgb, color-mix(in srgb, #fff0d6 calc(100% - var(--dawn) * 60%), #ffa36b) min(100%, calc((var(--day) + var(--dawn) * .7) * 100%)), transparent) 0%, transparent 40%),
+    radial-gradient(circle at 50% 38%, transparent 64%, color-mix(in srgb, #e9f4ff calc(var(--day) * 100%), #5b97ff) 100%);
+  mix-blend-mode: screen;
+  opacity: calc(.34 + var(--day) * .18);
+}
+.globe-rim {
+  inset: -1px; z-index: 3; padding: 1.5px;
+  background: conic-gradient(from calc(var(--rim-t) - 180deg),
+    color-mix(in srgb, #ffffff calc(var(--day) * 100%), #6fa6ff) 0deg 70deg,
+    color-mix(in srgb, #fff3dc calc(100% - var(--dawn) * 55%), #ffb780) 180deg,
+    color-mix(in srgb, #ffffff calc(var(--day) * 100%), #6fa6ff) 290deg 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: calc(.62 + var(--day) * .18);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, #fff4e0 calc(var(--day) * 100%), #5d9bff));
+}
+
+.globe-cue {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px 6px 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 72%, transparent);
+  color: var(--muted); font-size: .82rem; letter-spacing: .01em; pointer-events: none;
+  position: relative; z-index: 4;
+}
+.globe-cue svg { color: var(--accent); }
+html:not(.js) .globe-cue { display: none; }
+
+/* Hero text tokens follow the live scene while the globe is dragged. */
+.hero[data-scene] .hero-inner { color: var(--text); }
+
+/* No JavaScript and a light preference: show the Day scene. */
 @media (prefers-color-scheme: light) {
-  html:not([data-theme]) .sky-night, html:not([data-theme]) .starfield, html:not([data-theme]) .twinkles { opacity: 0; }
-  html:not([data-theme]) .sky-day, html:not([data-theme]) .earth-day { opacity: 1; }
-  html:not([data-theme]) .earth { box-shadow: 0 -26px 90px -24px #ffffffee, 0 -4px 26px -8px #bfe4ffcc; }
-  html:not([data-theme]) .earth-glow::before { opacity: 0; }
-  html:not([data-theme]) .earth-glow::after { opacity: 1; }
-  html:not([data-theme]) .sun { transform: translate(-50%, var(--sun-rise)); opacity: 1; }
-  html:not([data-theme]) .orbit { border-color: #191b211c; }
+  html:not([data-theme]) { --page-bg: #f6f3ec; }
+  html:not([data-theme]) .hero-orbital { --day: 1; }
 }
 
 .hero-inner { position: relative; text-align: center; max-width: 980px; }
@@ -416,13 +463,12 @@ html[data-theme="day"] .orbit-b .orbit-body { background: #0f766e; box-shadow: 0
 .motion-toggle[aria-pressed="true"] .motion-icon { border: 0; width: 0; height: 0; border-left: 10px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
 
 /* Paused or reduced motion: decorative animation stops and theme changes land at once. */
-html[data-motion="off"] .sky *, html[data-motion="off"] .sky *::before, html[data-motion="off"] .sky *::after,
-html[data-motion="off"] .pulse { animation-play-state: paused !important; }
-html[data-motion="off"] .sky, html[data-motion="off"] .sky *, html[data-motion="off"] .sky *::before, html[data-motion="off"] .sky *::after { transition: none !important; }
+html[data-motion="off"] .sky *, html[data-motion="off"] .globe-stage *, html[data-motion="off"] .pulse { animation-play-state: paused !important; }
+html[data-motion="off"] .hero-orbital, html[data-motion="off"] .hero-orbital *, html[data-motion="off"] .hero-orbital *::before, html[data-motion="off"] .hero-orbital *::after { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .stars, .orbit-x, .orbit-y, .twinkles i, .earth-glow::before, .pulse { animation: none !important; }
+  .stars, .orbit-x, .orbit-y, .twinkles i, .globe-map, .pulse { animation: none !important; }
   .twinkles i { opacity: .6; }
 }
 
@@ -477,6 +523,18 @@ html[data-theme="day"] .sky-quiet .starfield { opacity: 0; }
 @media (max-width: 1080px) { .domain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .about-body { grid-template-columns: 1fr; gap: 16px; font-size: 1.04rem; } }
 @media (max-width: 560px) { .domain-grid { grid-template-columns: 1fr; } }
+
+/* Cursor-following highlight for About and Journey cards (motion.js sets
+   --mx/--my). It sits behind the text, clipped to the card, and fades out. */
+.domain-card, .j-card { position: relative; isolation: isolate; }
+.domain-card::before, .j-card::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), var(--card-glow), transparent 72%);
+  opacity: 0; transition: opacity 220ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-motion="on"] .domain-card:hover::before, html[data-motion="on"] .j-card:hover::before { opacity: 1; }
+}
 
 /* Journey */
 .timeline { position: relative; }
@@ -701,21 +759,18 @@ a.contact-link:hover { border-color: var(--line-strong); background: var(--surfa
 /* ---------- Small screens ---------- */
 @media (max-width: 560px) {
   .wrap { width: calc(100% - 32px); }
-  .hero-orbital { --rim: 112px; --sun-a: 8.2deg; --sun-size: 58px; --sun-rise: -104%; min-height: 0; align-items: start; padding: 44px 0 calc(var(--rim) + 104px); }
+  .hero-orbital { padding: 44px 0 64px; }
+  .globe-stage { margin-top: 40px; gap: 18px; }
   .hero h1 { gap: 18px; }
   .hero-name { font-size: .78rem; padding: 8px 13px; }
   .hero-copy { margin: 20px auto 26px; }
   .hero-actions { flex-direction: column; align-items: stretch; }
   .hero-actions .button { width: 100%; }
-  .orbit-a { top: calc(100% - var(--rim) + 6px); }
-  .orbit-b { top: calc(100% - var(--rim) - 14px); }
-  .earth-glow { top: -60px; height: 130px; }
   .motion-toggle { right: 16px; bottom: 14px; }
   .section { padding: 68px 0; }
 }
 @media (max-width: 360px) {
   .wrap { width: calc(100% - 28px); }
-  .hero-orbital { --sun-a: 7.4deg; }
   .hero-title { font-size: 2.05rem; }
   .j-year { padding-left: 28px; }
   .j-rail { margin-left: -28px; }

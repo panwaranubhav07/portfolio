@@ -1,5 +1,5 @@
 // Interactive star layer for the Night hero (homepage only).
-// A modest set of seeded stars, concentrated along the Earth's horizon, eases
+// A modest set of seeded stars, concentrated around the globe's outline, eases
 // away from a mouse pointer and settles back when it leaves. One
 // requestAnimationFrame loop runs only while stars are moving, and only when
 // the hero is on screen, the tab is visible, Night is active, motion is on, and
@@ -8,7 +8,7 @@
 (() => {
   const hero = document.querySelector('.hero-orbital');
   const canvas = hero && hero.querySelector('.sky-canvas');
-  const earth = hero && hero.querySelector('.earth');
+  const earth = hero && hero.querySelector('.globe');
   if (!canvas || !earth || !canvas.getContext) return;
   const context = canvas.getContext('2d');
   const root = document.documentElement;
@@ -46,29 +46,12 @@
     const r = globe.width / 2;
     const cx = globe.left - box.left + r;
     const cy = globe.top - box.top + r;
-    const horizonAt = x => {
-      const dx = Math.max(-r, Math.min(r, x - cx));
-      return cy - Math.sqrt(r * r - dx * dx);
-    };
 
     const next = random(SEED);
-    const count = width < 640 ? 170 : width < 1100 ? 280 : 400;
+    const count = width < 640 ? 190 : width < 1100 ? 300 : 420;
     stars = [];
-    for (let i = 0; i < count; i++) {
-      const x = next() * width;
-      const rim = horizonAt(x);
-      let y;
-      const band = next();
-      if (band < 0.62) {
-        // Dense dust hugging the arc, thinning with height.
-        y = rim - 3 - Math.pow(next(), 2.2) * Math.min(170, rim * 0.5);
-      } else if (band < 0.7) {
-        // A few motes just inside the atmosphere line.
-        y = rim + 2 + next() * 10;
-      } else {
-        y = next() * Math.max(0, rim - 24);
-      }
-      if (y < 0 || y > height) continue;
+    const add = (x, y) => {
+      if (x < 0 || x > width || y < 0 || y > height) return;
       const big = next() < 0.07;
       stars.push({
         x, y, dx: 0, dy: 0,
@@ -76,6 +59,20 @@
         alpha: big ? 0.75 + next() * 0.25 : 0.3 + next() * 0.55,
         color: COLORS[Math.floor(next() * COLORS.length)],
       });
+    };
+    for (let i = 0; i < count; i++) {
+      if (next() < 0.64) {
+        // Dust hugging the globe's outline, densest on the upper arc and
+        // thinning with distance from the atmosphere.
+        let angle = next() * Math.PI * 2;
+        if (Math.cos(angle) < 0 && next() < 0.55) angle = Math.PI - angle; // favour the top half
+        const gap = 6 + Math.pow(next(), 2.3) * Math.min(190, r * 0.85);
+        add(cx + Math.sin(angle) * (r + gap), cy - Math.cos(angle) * (r + gap));
+      } else {
+        // Open sky, kept off the globe itself.
+        const x = next() * width, y = next() * height;
+        if (Math.hypot(x - cx, y - cy) > r + 4) add(x, y);
+      }
     }
     draw();
   }

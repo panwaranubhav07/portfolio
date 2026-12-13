@@ -1,4 +1,5 @@
-// Day / Night theme controls. Progressive enhancement: without JavaScript the
+// Day / Night theme controls (header switch; the hero globe calls
+// window.portfolioTheme.choose()). Progressive enhancement: without JavaScript the
 // site follows the browser colour preference through CSS.
 // Preference: 'auto' (default), 'day' or 'night', stored separately from motion.
 // Auto: Day from 06:00 to 17:59, Night from 18:00 to 05:59 on the visitor's clock.
@@ -60,19 +61,19 @@
     scheduleBoundary();
   }
 
+  // One entry point for every control (header buttons and the globe drag).
+  function choose(value) {
+    pref = value === 'day' || value === 'night' ? value : 'auto';
+    save(pref);
+    apply();
+  }
+  window.portfolioTheme = { choose, current: resolved, preference: () => pref };
+
   for (const button of toggles) {
-    button.addEventListener('click', () => {
-      pref = resolved() === 'day' ? 'night' : 'day';
-      save(pref);
-      apply();
-    });
+    button.addEventListener('click', () => choose(resolved() === 'day' ? 'night' : 'day'));
   }
   for (const button of autos) {
-    button.addEventListener('click', () => {
-      pref = 'auto';
-      save(pref);
-      apply();
-    });
+    button.addEventListener('click', () => choose('auto'));
   }
 
   // Re-check when the visitor returns (timers sleep in background tabs) or

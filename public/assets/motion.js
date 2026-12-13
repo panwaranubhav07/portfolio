@@ -1,6 +1,7 @@
 // Progressive enhancement only: the site is complete without this file.
 // 1. Pause Motion button for the hero sky (remembered on this device).
 // 2. Gentle reveal for sections below the fold.
+// 3. Cursor-following card highlight.
 (() => {
   const root = document.documentElement;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -26,6 +27,18 @@
   }
   reduce.addEventListener('change', apply);
   apply();
+
+  // 3. Faint cursor-following highlight on About and Journey cards: mouse
+  //    only, and only while motion is on (CSS shows it on hover).
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  for (const card of document.querySelectorAll('.domain-card, .j-card')) {
+    card.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse' || !finePointer.matches || root.dataset.motion === 'off') return;
+      const box = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${Math.round(event.clientX - box.left)}px`);
+      card.style.setProperty('--my', `${Math.round(event.clientY - box.top)}px`);
+    }, { passive: true });
+  }
 
   if (reduce.matches || !('IntersectionObserver' in window)) return;
   const observer = new IntersectionObserver(entries => {

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="512" viewBox="0 0 1024 512">
+  <!-- Original procedural Earth surface for the hero globe (Anubhav Panwar portfolio).
+       Continents and clouds are SVG noise, tiled seamlessly left to right. -->
+  <defs>
+    <linearGradient id="ocean" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a7aa8"/>
+      <stop offset=".22" stop-color="#2a6797"/>
+      <stop offset=".5" stop-color="#1f5a8b"/>
+      <stop offset=".78" stop-color="#2a6797"/>
+      <stop offset="1" stop-color="#3a7aa8"/>
+    </linearGradient>
+    <linearGradient id="poles" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f8fb"/>
+      <stop offset=".04" stop-color="#e8f0f5" stop-opacity=".75"/>
+      <stop offset=".1" stop-color="#e8f0f5" stop-opacity="0"/>
+      <stop offset=".9" stop-color="#e8f0f5" stop-opacity="0"/>
+      <stop offset=".96" stop-color="#e8f0f5" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#f4f8fb"/>
+    </linearGradient>
+    <filter id="land" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0042 0.0085" numOctaves="5" seed="11" stitchTiles="stitch" result="noise"/>
+      <feColorMatrix in="noise" type="matrix" result="green"
+        values="0 0 0 0 0.30  0 0 0 0 0.47  0 0 0 0 0.29  38 0 0 0 -20.1"/>
+      <feColorMatrix in="noise" type="matrix" result="dry"
+        values="0 0 0 0 0.62  0 0 0 0 0.56  0 0 0 0 0.40  30 30 0 0 -34.3"/>
+      <feColorMatrix in="noise" type="matrix" result="shelf"
+        values="0 0 0 0 0.36  0 0 0 0 0.62  0 0 0 0 0.72  9 0 0 0 -4.5"/>
+      <feComponentTransfer in="shelf" result="shelfSoft"><feFuncA type="linear" slope=".35"/></feComponentTransfer>
+      <feMerge><feMergeNode in="shelfSoft"/><feMergeNode in="green"/><feMergeNode in="dry"/></feMerge>
+    </filter>
+    <filter id="clouds" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.009 0.034" numOctaves="5" seed="4" stitchTiles="stitch" result="noise"/>
+      <feColorMatrix in="noise" type="matrix"
+        values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  6 0 0 0 -3.5"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".42"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="1024" height="512" fill="url(#ocean)"/>
+  <rect width="1024" height="512" filter="url(#land)"/>
+  <rect width="1024" height="512" fill="url(#poles)"/>
+  <rect width="1024" height="512" filter="url(#clouds)"/>
+</svg>
