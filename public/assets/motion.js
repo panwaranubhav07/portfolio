@@ -28,10 +28,10 @@
   reduce.addEventListener('change', apply);
   apply();
 
-  // 3. Faint cursor-following highlight on About and Journey cards: mouse
+  // 3. Faint cursor-following highlight on About, Journey and project cards: mouse
   //    only, and only while motion is on (CSS shows it on hover).
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-  for (const card of document.querySelectorAll('.domain-card, .j-card')) {
+  for (const card of document.querySelectorAll('.domain-card, .j-card, .project-card, .feature-card')) {
     card.addEventListener('pointermove', event => {
       if (event.pointerType !== 'mouse' || !finePointer.matches || root.dataset.motion === 'off') return;
       const box = card.getBoundingClientRect();

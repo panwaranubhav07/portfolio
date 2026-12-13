@@ -201,6 +201,8 @@ html:not(.js) .theme-switch { display: none; }
 .theme-auto { min-width: 44px; padding: 0 11px; background: transparent; color: var(--muted); }
 .theme-auto:hover { color: var(--text); background: var(--tint-2); }
 html[data-theme-pref="auto"] .theme-auto { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
+/* A dot marks Auto as active, so the state does not depend on colour alone. */
+html[data-theme-pref="auto"] .theme-auto::before { content: ""; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; }
 .theme-icon-day, .theme-name-day,
 html[data-theme="day"] .theme-icon-night, html[data-theme="day"] .theme-name-night { display: none; }
 html[data-theme="day"] .theme-icon-day { display: inline-flex; }
@@ -258,7 +260,8 @@ html[data-theme="day"] .theme-name-day { display: inline; }
 .hero-orbital {
   --day: 0;
   --dawn: calc(1 - max(1 - 2 * var(--day), 2 * var(--day) - 1));
-  --g: clamp(228px, 68vw, 540px);
+  --g: clamp(228px, 66vw, 460px);
+  --gx: 50%; --gy: 72%;
   --sun-t: calc(108deg - var(--day) * 58deg);
   --sun-r: calc(var(--g) * (.5 + var(--day) * .16));
   --sun-core: max(12px, calc(var(--g) * .04));
@@ -267,7 +270,7 @@ html[data-theme="day"] .theme-name-day { display: inline; }
   --rim-t: calc(var(--day) * var(--sun-t));
   --sky-light: clamp(0, (var(--day) - .45) * 5, 1);
   --stars: clamp(0, 1 - var(--day) * 1.8, 1);
-  padding: 64px 0 clamp(64px, 8vw, 104px);
+  padding: clamp(40px, 6vw, 64px) 0 clamp(72px, 8vw, 104px);
   --scene-bg: color-mix(in srgb, #f6f3ec calc(var(--sky-light) * 100%), #060914);
   background: linear-gradient(180deg, var(--scene-bg) 0, var(--scene-bg) calc(100% - 180px), var(--page-bg) 100%);
   transition: --day var(--scene) cubic-bezier(.4, 0, .2, 1);
@@ -277,6 +280,7 @@ html[data-theme="day"] .theme-name-day { display: inline; }
 html[data-theme="day"] { --page-bg: #f6f3ec; }
 html[data-theme="day"] .hero-orbital { --day: 1; }
 .hero-orbital.is-dragging { transition: none; }
+.hero-orbital.is-returning { transition-duration: 900ms; }
 
 /* Sky layers fade into the hero's own background, which equals the page
    background once the theme is applied, so there is no seam with About. */
@@ -286,18 +290,27 @@ html[data-theme="day"] .hero-orbital { --day: 1; }
   mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 260px), transparent 100%);
 }
 .sky-night, .sky-day, .starfield, .twinkles, .sky-canvas { position: absolute; inset: 0; }
-.sky-night { background: radial-gradient(75% 48% at 50% 74%, #102352 0%, #0a1434 42%, transparent 78%), #060914; }
+.sky-night {
+  background:
+    radial-gradient(circle at var(--gx) var(--gy), #16306a 0, #0d1c45 calc(var(--g) * .62), #0a1434 calc(var(--g) * .95), transparent calc(var(--g) * 1.7)),
+    #060914;
+}
 .sky-day {
   opacity: var(--sky-light);
   background:
-    radial-gradient(60% 34% at 50% 72%, #dbe8f0 0%, #e6edf0 40%, transparent 76%),
+    radial-gradient(circle at var(--gx) var(--gy), #d8e6ef 0, #e3ebee calc(var(--g) * .7), transparent calc(var(--g) * 1.5)),
     linear-gradient(180deg, #f6f3ec 0%, #f6f3ec 38%, #eaeeee 62%, #f2f1ea 86%, #f6f3ec 100%);
 }
 .starfield, .twinkles, .sky-canvas { opacity: var(--stars); }
+/* Denser around the globe, quieter elsewhere (sky.js sets --gx/--gy exactly). */
+.starfield {
+  -webkit-mask-image: radial-gradient(circle at var(--gx) var(--gy), #000 0, #000 calc(var(--g) * .8), #0008 calc(var(--g) * 1.3), #0004 100%);
+  mask-image: radial-gradient(circle at var(--gx) var(--gy), #000 0, #000 calc(var(--g) * .8), #0008 calc(var(--g) * 1.3), #0004 100%);
+}
 .sky-canvas { width: 100%; height: 100%; }
-.stars { position: absolute; left: 0; top: 0; animation: star-drift 220s linear infinite; will-change: transform; }
-.stars.s2 { animation-duration: 160s; }
-.stars.s3 { animation-duration: 120s; }
+.stars { position: absolute; left: 0; top: 0; animation: star-drift 220s linear infinite; will-change: transform; translate: calc(var(--px, 0px) * .3) calc(var(--py, 0px) * .3); }
+.stars.s2 { animation-duration: 160s; translate: calc(var(--px, 0px) * .6) calc(var(--py, 0px) * .6); }
+.stars.s3 { animation-duration: 120s; translate: var(--px, 0px) var(--py, 0px); }
 .twinkles i {
   position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff;
   box-shadow: 0 0 8px 2px #a9c8ff99; opacity: .2; animation: twinkle 5s ease-in-out infinite;
@@ -311,20 +324,19 @@ html[data-theme="day"] .hero-orbital { --day: 1; }
 @keyframes twinkle { 0%, 100% { opacity: .15; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.15); } }
 
 /* Globe stage: its own space below the introduction. */
-.globe-stage {
-  position: relative; display: grid; justify-items: center; gap: 22px;
-  margin-top: clamp(44px, 6vw, 76px); padding-top: calc(var(--g) * .14);
-}
+.hero-layout { position: relative; display: grid; justify-items: center; gap: clamp(40px, 7vw, 64px); }
+.globe-stage { position: relative; display: grid; justify-items: center; gap: 22px; padding-top: calc(var(--g) * .1); }
 .globe-wrap { position: relative; width: var(--g); aspect-ratio: 1; }
 .globe-halo, .globe-dawn, .globe-rim, .orbit { position: absolute; pointer-events: none; border-radius: 50%; }
 .globe-halo {
-  inset: -18%; z-index: 0;
+  inset: -22%; z-index: 0;
   background: radial-gradient(closest-side,
-    transparent 72%,
-    color-mix(in srgb, #ffffffd9 calc(var(--day) * 100%), #4b8cff66) 73.6%,
-    color-mix(in srgb, #e9f3ff59 calc(var(--day) * 100%), #3a73e024) 82%,
+    transparent 68.6%,
+    color-mix(in srgb, #ffffffcc calc(var(--day) * 100%), #6aa4ffb3) 69.6%,
+    color-mix(in srgb, #eef5ff73 calc(var(--day) * 100%), #3f7bf05c) 74%,
+    color-mix(in srgb, #eef5ff2e calc(var(--day) * 100%), #2f63d621) 84%,
     transparent 100%);
-  opacity: calc(.75 + var(--day) * .25);
+  opacity: calc(.85 + var(--day) * .15);
 }
 .globe-dawn {
   z-index: 0; width: 120%; aspect-ratio: 1;
@@ -368,15 +380,32 @@ html[data-theme="day"] .hero-orbital { --day: 1; }
 
 .globe {
   position: absolute; inset: 0; z-index: 2; border-radius: 50%; overflow: hidden;
-  background: #061029; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent; transform: translateZ(0);
+  background: radial-gradient(circle at 40% 35%, #1d4f86, #0b2347 70%, #061029); pointer-events: none; transform: translateZ(0);
 }
-html:not(.js) .globe { cursor: default; }
-.hero-orbital.is-dragging .globe { cursor: grabbing; }
-.globe > div { position: absolute; inset: 0; pointer-events: none; }
+.globe > * { position: absolute; inset: 0; pointer-events: none; }
+/* The canvas Earth (globe.js) fades in over the CSS globe, which then hides. */
+.globe-canvas { width: 100%; height: 100%; opacity: 0; transition: opacity .6s ease; }
+.globe.has-canvas .globe-canvas { opacity: 1; }
+.globe.has-canvas > .globe-map, .globe.has-canvas > .globe-tint, .globe.has-canvas > .globe-light, .globe.has-canvas > .globe-shade {
+  visibility: hidden; animation: none; transition: visibility 0s .6s;
+}
+.globe.has-canvas > .globe-atmo {
+  background:
+    radial-gradient(circle at var(--light-x) var(--light-y), color-mix(in srgb, color-mix(in srgb, #fff3dc calc(100% - var(--dawn) * 60%), #ffb07a) min(100%, calc((var(--day) + var(--dawn) * .6) * 100%)), transparent) 0%, transparent 34%),
+    radial-gradient(circle at 50% 46%, transparent 62%, color-mix(in srgb, #dcecff calc(var(--day) * 100%), #4f8dff) 100%);
+  opacity: calc(var(--dawn) * .28 + var(--day) * .14 + .3);
+}
+/* Dedicated hit area for dragging and keyboard focus, just around the globe. */
+.globe-hit {
+  position: absolute; inset: -5%; z-index: 5; border-radius: 50%;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+html.js .globe-hit { cursor: grab; }
+.hero-orbital.is-dragging .globe-hit { cursor: grabbing; }
+.globe-hit:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 50%; }
 .globe-map {
   right: auto !important; width: 600%;
-  background: url("/assets/earth.svg") 0 0 / calc(100% / 3) 100% repeat-x;
+  background: url("/assets/earth.jpg") 0 0 / calc(100% / 3) 100% repeat-x;
   translate: var(--drag, 0px) 0;
   animation: globe-spin 260s linear infinite;
 }
@@ -414,11 +443,12 @@ html:not(.js) .globe { cursor: default; }
 }
 
 .globe-cue {
-  display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px 6px 10px; border-radius: 999px;
-  border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 72%, transparent);
-  color: var(--muted); font-size: .82rem; letter-spacing: .01em; pointer-events: none;
-  position: relative; z-index: 4;
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 11px; border-radius: 999px;
+  border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--bg) 78%, transparent);
+  color: var(--text-soft); font-size: .84rem; font-weight: 500; letter-spacing: .01em; pointer-events: none;
+  position: relative; z-index: 4; backdrop-filter: blur(6px);
 }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .globe-cue svg { color: var(--accent); }
 html:not(.js) .globe-cue { display: none; }
 
@@ -431,7 +461,7 @@ html:not(.js) .globe-cue { display: none; }
   html:not([data-theme]) .hero-orbital { --day: 1; }
 }
 
-.hero-inner { position: relative; text-align: center; max-width: 980px; }
+.hero-inner { position: relative; z-index: 3; text-align: center; max-width: 900px; }
 .hero h1 { display: grid; gap: 22px; justify-items: center; }
 .hero-name {
   display: inline-flex; align-items: center; gap: 10px; font: 500 .9rem/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-soft);
@@ -450,6 +480,23 @@ html:not(.js) .globe-cue { display: none; }
 .hero-inner > * { animation: rise .9s var(--ease) both; }
 .hero-inner > .hero-copy { animation-delay: .12s; }
 .hero-inner > .hero-actions { animation-delay: .22s; }
+
+/* Wide screens: copy and actions on the left, the Earth on the right, both in
+   the first view. */
+@media (min-width: 1024px) {
+  .hero-orbital { --g: clamp(360px, 35vw, 510px); --gx: 72%; --gy: 50%; padding: clamp(40px, 4.5vw, 64px) 0 clamp(80px, 7vw, 104px); }
+  .hero-layout {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); align-items: center; justify-items: stretch; gap: 40px;
+    min-height: min(calc(100svh - var(--header-h) - 140px), 640px);
+  }
+  .hero-inner { text-align: left; max-width: 600px; }
+  .hero h1 { justify-items: start; gap: 24px; }
+  .hero-title { font-size: clamp(2.7rem, 4.4vw, 4.15rem); line-height: 1.03; }
+  .hero-copy { margin: 26px 0 34px; max-width: 35rem; }
+  .hero-orbital .hero-actions { justify-content: flex-start; }
+  .globe-stage { justify-self: center; padding-top: calc(var(--g) * .06); }
+  .orbit { width: 120%; height: 28%; }
+}
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 .motion-toggle {
@@ -469,6 +516,7 @@ html[data-motion="off"] .hero-orbital, html[data-motion="off"] .hero-orbital *, 
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .stars, .orbit-x, .orbit-y, .twinkles i, .globe-map, .pulse { animation: none !important; }
+  .globe-canvas { transition: none; }
   .twinkles i { opacity: .6; }
 }
 
@@ -511,36 +559,37 @@ html[data-theme="day"] .sky-quiet .starfield { opacity: 0; }
 .about-body p:first-child { color: var(--text); }
 .domain-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: clamp(44px, 6.5vw, 72px); }
 .domain-card {
-  position: relative; padding: 26px 22px 24px; border-radius: var(--radius); background: var(--surface);
+  position: relative; padding: 28px 24px 24px; border-radius: var(--radius); background: var(--surface);
   border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; box-shadow: var(--card-shadow);
 }
 .domain-card::after { content: ""; position: absolute; left: 22px; right: 22px; top: -1px; height: 2px; border-radius: 2px; background: var(--grad); opacity: .6; }
 .domain-index { font: 500 .78rem var(--mono); color: var(--subtle); letter-spacing: .1em; }
-.domain-card h3 { font-size: 1.22rem; }
-.domain-card p { color: var(--muted); font-size: .96rem; }
-.domain-where { margin-top: auto; padding-top: 12px; border-top: 1px dashed var(--line); display: grid; gap: 4px; }
-.domain-where li { font-size: .82rem; color: var(--subtle); }
+.domain-card h3 { font-size: 1.2rem; line-height: 1.25; text-wrap: balance; }
+.domain-card p { color: var(--muted); font-size: .95rem; line-height: 1.62; text-wrap: pretty; }
+.domain-where { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line-soft); display: grid; gap: 6px; }
+.domain-where li { font-size: .82rem; line-height: 1.45; color: var(--subtle); }
 @media (max-width: 1080px) { .domain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .about-body { grid-template-columns: 1fr; gap: 16px; font-size: 1.04rem; } }
 @media (max-width: 560px) { .domain-grid { grid-template-columns: 1fr; } }
 
-/* Cursor-following highlight for About and Journey cards (motion.js sets
+/* Cursor-following highlight for About, Journey and project cards (motion.js sets
    --mx/--my). It sits behind the text, clipped to the card, and fades out. */
-.domain-card, .j-card { position: relative; isolation: isolate; }
-.domain-card::before, .j-card::before {
+.domain-card, .j-card, .project-card, .feature-card { position: relative; isolation: isolate; }
+.domain-card::before, .j-card::before, .project-card::before, .feature-card::before {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
   background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), var(--card-glow), transparent 72%);
   opacity: 0; transition: opacity 220ms ease;
 }
 @media (hover: hover) and (pointer: fine) {
-  html[data-motion="on"] .domain-card:hover::before, html[data-motion="on"] .j-card:hover::before { opacity: 1; }
+  html[data-motion="on"] .domain-card:hover::before, html[data-motion="on"] .j-card:hover::before,
+  html[data-motion="on"] .project-card:hover::before, html[data-motion="on"] .feature-card:hover::before { opacity: 1; }
 }
 
 /* Journey */
 .timeline { position: relative; }
-.j-year { position: relative; display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 0 40px; padding-bottom: 52px; }
+.j-year { position: relative; display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 0 40px; padding-bottom: 48px; }
 .j-year::before { content: ""; position: absolute; left: 7px; top: 14px; bottom: 0; width: 1px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent-2) 45%, transparent), color-mix(in srgb, var(--accent) 25%, transparent)); }
-.j-year:last-child::before { bottom: 52px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent-2) 45%, transparent), transparent); }
+.j-year:last-child::before { bottom: 48px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent-2) 45%, transparent), transparent); }
 .j-rail { position: relative; }
 .j-rail-inner { position: sticky; top: calc(var(--header-h) + 24px); }
 .j-year-label { display: flex; align-items: center; gap: 18px; font-size: 2.5rem; letter-spacing: -.04em; color: var(--text); }
@@ -549,7 +598,7 @@ html[data-theme="day"] .sky-quiet .starfield { opacity: 0; }
 .j-earlier .j-node { border-color: var(--subtle); box-shadow: none; }
 .j-year-note { margin: 6px 0 0 33px; color: var(--subtle); font-size: .88rem; }
 .j-content { display: grid; gap: 16px; min-width: 0; }
-.j-context { display: grid; gap: 10px; padding: 14px 18px; border-radius: var(--radius-sm); background: var(--tint); border: 1px dashed var(--line); font-size: .92rem; color: var(--muted); }
+.j-context { display: grid; gap: 10px; padding: 16px 22px; border-radius: var(--radius); background: var(--tint); border: 1px solid var(--line-soft); font-size: .92rem; color: var(--muted); }
 .j-markers { display: grid; gap: 6px; }
 .j-markers li { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 0 10px; }
 .j-markers a, .j-ongoing a { color: var(--text); text-decoration-color: var(--tint-3); }
@@ -562,13 +611,13 @@ html[data-theme="day"] .sky-quiet .starfield { opacity: 0; }
 .j-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .j-card {
   padding: 22px 24px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--card-shadow);
-  transition: border-color .25s, transform .3s var(--ease);
+  transition: border-color .25s;
 }
 .j-card:hover { border-color: var(--line-strong); }
 .j-card[data-kind="education"] { background: linear-gradient(180deg, var(--accent-2-soft), transparent 70%), var(--surface); }
 .j-group { grid-column: 1 / -1; }
 .j-group ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 14px; }
-.j-group li { padding: 0 20px; border-left: 1px solid var(--line); }
+.j-group li { padding: 0 22px; border-left: 1px solid var(--line-soft); }
 .j-group li:first-child { padding-left: 0; border-left: 0; }
 .j-group-org { font: 600 1.12rem var(--display); display: flex; align-items: baseline; gap: 10px; }
 .j-group-org span { font: 500 .78rem var(--mono); color: var(--subtle); letter-spacing: .06em; text-transform: uppercase; }
@@ -576,12 +625,12 @@ html[data-theme="day"] .sky-quiet .starfield { opacity: 0; }
 .j-kind { padding: 1px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent-2) 40%, transparent); color: var(--accent-2); font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; }
 .j-role { margin-top: 10px; font-size: 1.14rem; line-height: 1.3; }
 .j-org { margin-top: 4px; color: var(--accent-2); font-size: .92rem; font-weight: 500; }
-.j-summary { margin-top: 10px; color: var(--muted); font-size: .95rem; }
+.j-summary { margin-top: 10px; color: var(--muted); font-size: .95rem; line-height: 1.62; text-wrap: pretty; }
 .j-link { display: inline-flex; gap: .35rem; margin-top: 12px; min-height: 44px; align-items: center; color: var(--text); font-size: .88rem; font-weight: 600; text-decoration-color: color-mix(in srgb, var(--accent-2) 55%, transparent); }
 .j-link:hover { color: var(--accent-2); }
 :target.j-card, li:target { animation: flash 1.6s var(--ease); }
 @keyframes flash { 0%, 40% { box-shadow: 0 0 0 2px var(--accent); } 100% { box-shadow: 0 0 0 2px transparent; } }
-@media (max-width: 1080px) { .j-group ol { grid-template-columns: 1fr; gap: 18px; } .j-group li { padding: 18px 0 0; border-left: 0; border-top: 1px solid var(--line); } .j-group li:first-child { padding-top: 0; border-top: 0; } }
+@media (max-width: 1080px) { .j-group ol { grid-template-columns: 1fr; gap: 18px; } .j-group li { padding: 18px 0 0; border-left: 0; border-top: 1px solid var(--line-soft); } .j-group li:first-child { padding-top: 0; border-top: 0; } }
 @media (max-width: 860px) {
   .j-year { grid-template-columns: 1fr; padding-left: 34px; padding-bottom: 40px; }
   .j-year::before { left: 7px; }
@@ -604,7 +653,7 @@ html[data-theme="day"] .sky-quiet .starfield { opacity: 0; }
   transition: border-color .3s, transform .4s var(--ease), box-shadow .4s var(--ease);
 }
 html[data-theme="night"] .feature-card { background: linear-gradient(140deg, #10173000, #10173099), var(--bg-raise); }
-.feature-card:hover, .feature-card:focus-within { border-color: var(--line-strong); transform: translateY(-3px); box-shadow: var(--card-shadow-hover); }
+.feature-card:hover, .feature-card:focus-within { border-color: var(--line-strong); box-shadow: var(--card-shadow-hover); }
 .feature-card.is-flipped .feature-visual { order: 2; }
 .feature-visual { min-width: 0; }
 .feature-visual .shot img, .feature-visual .evidence-table { border-radius: 16px; }
@@ -642,18 +691,30 @@ html[data-theme="day"] .shot img { box-shadow: 0 18px 40px -28px #3b2a1059; }
 
 .catalog-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: clamp(60px, 7.5vw, 96px) 0 20px; }
 .catalog-head h3 { font-size: 1.7rem; letter-spacing: -.025em; }
-.project-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .project-card {
-  display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: var(--radius);
+  display: flex; flex-direction: column; gap: 12px; padding: 26px 26px 20px; border-radius: var(--radius);
   background: var(--surface); border: 1px solid var(--line); min-width: 0; box-shadow: var(--card-shadow);
-  transition: border-color .25s, transform .3s var(--ease), background-color .25s, box-shadow .3s;
+  transition: border-color .25s, box-shadow .3s;
 }
-.project-card:hover, .project-card:focus-within { border-color: var(--line-strong); transform: translateY(-3px); background: var(--surface-2); box-shadow: var(--card-shadow-hover); }
-.project-card h3 { font-size: 1.2rem; line-height: 1.3; }
-.project-card > p { color: var(--muted); font-size: .94rem; }
-.card-foot { margin-top: auto; padding-top: 8px; display: grid; gap: 6px; }
-@media (max-width: 1000px) { .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 620px) { .project-grid { grid-template-columns: 1fr; } }
+.project-card:hover, .project-card:focus-within { border-color: var(--line-strong); box-shadow: var(--card-shadow-hover); }
+.project-card h3 { font-size: 1.24rem; line-height: 1.28; text-wrap: balance; }
+.project-card > p { color: var(--muted); font-size: .95rem; line-height: 1.62; max-width: 62ch; text-wrap: pretty; }
+.card-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line-soft); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.card-foot .text-link { margin-right: auto; }
+/* An odd last card spans the row and lays out side by side, so the grid ends
+   on a full row instead of a lone half-width card. */
+@media (min-width: 761px) {
+  .project-grid > .project-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px 36px; align-items: start;
+  }
+  .project-grid > .project-card:last-child:nth-child(odd) > :not(.card-foot) { grid-column: 1; }
+  .project-grid > .project-card:last-child:nth-child(odd) > .card-foot {
+    grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; padding: 4px 0 4px 28px;
+    border-top: 0; border-left: 1px solid var(--line-soft); flex-direction: column; align-items: flex-start;
+  }
+}
+@media (max-width: 760px) { .project-grid { grid-template-columns: 1fr; } }
 
 .evidence-table { display: grid; gap: 10px; }
 .table-scroll { overflow-x: auto; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--table-bg); }
@@ -760,7 +821,7 @@ a.contact-link:hover { border-color: var(--line-strong); background: var(--surfa
 @media (max-width: 560px) {
   .wrap { width: calc(100% - 32px); }
   .hero-orbital { padding: 44px 0 64px; }
-  .globe-stage { margin-top: 40px; gap: 18px; }
+  .globe-stage { gap: 18px; }
   .hero h1 { gap: 18px; }
   .hero-name { font-size: .78rem; padding: 8px 13px; }
   .hero-copy { margin: 20px auto 26px; }

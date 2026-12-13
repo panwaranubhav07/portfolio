@@ -145,8 +145,10 @@ const motionToggle = `<button class="motion-toggle" type="button" aria-pressed="
 </button>`;
 
 // Night and Day share one scene. A single value, --day (0 = night, 1 = day),
-// drives the sky, stars, sun, and Earth lighting; dragging the globe moves it
-// continuously (public/assets/globe.js) and the theme switch eases it.
+// drives the sky, stars, sun, and Earth lighting. public/assets/globe.js draws
+// the Earth on a canvas and turns it on drag or arrow keys; without it the CSS
+// globe below stays in place. The copy comes first in the markup, so narrow
+// screens show the headline and actions before the visual.
 function heroOrbital(site) {
   const { profile } = site;
   return `<section class="hero hero-orbital" aria-labelledby="hero-title">
@@ -156,30 +158,33 @@ function heroOrbital(site) {
       <div class="twinkles"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <canvas class="sky-canvas" width="0" height="0"></canvas>
     </div>
-    <div class="wrap hero-inner">
-      <h1 id="hero-title">
-        <span class="hero-name"><span class="pulse" aria-hidden="true"></span>${esc(profile.name)}</span>
-        <span class="hero-title">${headlineLines(profile.headline)}</span>
-      </h1>
-      <p class="hero-copy">${esc(profile.supporting)}</p>
-      ${heroActions()}
-    </div>
-    <div class="globe-stage" aria-hidden="true">
-      <div class="globe-wrap">
-        <div class="globe-halo"></div>
-        <div class="globe-dawn"></div>
-        <div class="orbit"><span class="orbit-x"><span class="orbit-y"><span class="orbit-body"></span></span></span></div>
-        <div class="sun"><span class="sun-corona"></span><span class="sun-glow"></span><span class="sun-core"></span></div>
-        <div class="globe">
-          <div class="globe-map"></div>
-          <div class="globe-tint"></div>
-          <div class="globe-light"></div>
-          <div class="globe-shade"></div>
-          <div class="globe-atmo"></div>
-        </div>
-        <div class="globe-rim"></div>
+    <div class="wrap hero-layout">
+      <div class="hero-inner">
+        <h1 id="hero-title">
+          <span class="hero-name"><span class="pulse" aria-hidden="true"></span>${esc(profile.name)}</span>
+          <span class="hero-title">${headlineLines(profile.headline)}</span>
+        </h1>
+        <p class="hero-copy">${esc(profile.supporting)}</p>
+        ${heroActions()}
       </div>
-      <p class="globe-cue"><svg viewBox="0 0 24 24" width="16" height="16" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M4.5 13.5a8 4.6 0 0 0 15 0M16.6 16.2l2.9-2.7 1 3.8"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M7.5 9.5a8 4.6 0 0 1 9 0" opacity=".45"/></svg>Drag to rotate</p>
+      <div class="globe-stage">
+        <div class="globe-wrap">
+          <div class="globe-halo" aria-hidden="true"></div>
+          <div class="globe-dawn" aria-hidden="true"></div>
+          <div class="orbit" aria-hidden="true"><span class="orbit-x"><span class="orbit-y"><span class="orbit-body"></span></span></span></div>
+          <div class="sun" aria-hidden="true"><span class="sun-corona"></span><span class="sun-glow"></span><span class="sun-core"></span></div>
+          <div class="globe" aria-hidden="true">
+            <div class="globe-map"></div>
+            <div class="globe-tint"></div>
+            <div class="globe-light"></div>
+            <div class="globe-shade"></div>
+            <div class="globe-atmo"></div>
+          </div>
+          <div class="globe-rim" aria-hidden="true"></div>
+          <div class="globe-hit" aria-label="Earth: drag to move between Night and Day"></div>
+        </div>
+        <p class="globe-cue" id="globe-cue"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M4.5 13.5a8 4.6 0 0 0 15 0M16.6 16.2l2.9-2.7 1 3.8"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M7.5 9.5a8 4.6 0 0 1 9 0" opacity=".45"/></svg><span>Drag to rotate</span><span class="visually-hidden">. With the keyboard, focus the Earth and use the left and right arrow keys. In Auto mode the preview returns to your local time.</span></p>
+      </div>
     </div>
     ${motionToggle}
   </section>`;
@@ -355,13 +360,15 @@ function featuredCard(project, index) {
   </article>`;
 }
 
+// Scan order: title, category and status, summary, case study, then any demo
+// or source links.
 function projectCard(project) {
   return `<article class="project-card" data-reveal>
-    ${chips(project)}
     <h3><a href="${pathFor(project)}">${esc(project.title)}</a></h3>
+    ${chips(project)}
     <p>${esc(project.summary)}</p>
     <div class="card-foot">
-      <a class="text-link" href="${pathFor(project)}">Case study <span aria-hidden="true">→</span></a>
+      <a class="text-link" href="${pathFor(project)}">Read case study <span aria-hidden="true">→</span></a>
       ${linkList(project, 'link-list link-list-compact')}
     </div>
   </article>`;
