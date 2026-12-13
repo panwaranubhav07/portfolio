@@ -144,53 +144,6 @@
     ]
   },
   {
-    "slug": "legal-llm-evaluation-benchmark",
-    "title": "Legal LLM Evaluation Benchmark",
-    "category": "Legal AI",
-    "status": "Research Outline",
-    "summary": "A research outline for reviewing legal AI answers on jurisdiction fit, factual grounding, citation reliability, and legal reasoning, with defect labels and reviewer notes.",
-    "problem": "A legal answer can sound plausible and cite a real authority while misstating what that authority supports, relying on facts it was not given, or applying the law of the wrong jurisdiction.",
-    "approach": [
-      "The outline defines one review record per answer. A reviewer checks jurisdiction fit (is the cited law from the right place and still applicable?), factual grounding (does each claim rest on the facts provided?), citation reliability (does the authority exist and support the specific claim?), and legal reasoning (does the analysis follow from the rule to the facts?).",
-      "Each record carries defect labels such as wrong jurisdiction, unsupported claim, misattributed citation, and reasoning gap, along with short reviewer notes that explain the finding."
-    ],
-    "outcome": "The current artifact is this framework outline. It describes what a reviewer checks and how findings are recorded, and it draws on my legal evaluation work and legal studies.",
-    "scope": "A research outline for evaluation design. There is no runnable release or dataset yet, so no results are reported.",
-    "stack": ["Citation review", "Evaluation rubrics", "Defect taxonomy"],
-    "links": []
-  },
-  {
-    "slug": "ai-customer-support",
-    "title": "AI Customer Support Case Study",
-    "category": "AI Workflows",
-    "status": "Earlier Case Study",
-    "summary": "An earlier portfolio walkthrough of a support workflow that connects response generation, routing, and escalation to a human.",
-    "problem": "A support workflow needs a clear way to answer routine questions and hand off requests that require human judgment.",
-    "approach": "The walkthrough presents the components of an AI-assisted support workflow and how common queries and escalations are organized.",
-    "outcome": "The original case-study page remains available as the project walkthrough.",
-    "scope": "An earlier portfolio project presented as a workflow design. It does not report measured production results.",
-    "stack": ["Support automation", "Workflow design"],
-    "links": [
-      { "label": "Original case study", "type": "case-study", "url": "https://ai-case-study1.netlify.app/" }
-    ]
-  },
-  {
-    "slug": "prompt-optimization-framework",
-    "title": "Prompt Optimization Framework",
-    "category": "AI Workflows",
-    "status": "Earlier Project",
-    "summary": "An earlier prompt-design project with two companion prototypes, one for résumé feedback and one for interview practice.",
-    "problem": "Different tasks need prompts with clear inputs, evaluation criteria, and output formats.",
-    "approach": "The project groups two examples from my earlier portfolio. The résumé prototype organizes document feedback, and the interview prototype structures practice around a target role.",
-    "outcome": "Both companion prototypes are available through their original links.",
-    "scope": "A portfolio framework entry with two linked prototypes. It does not report measured quality results.",
-    "stack": ["Prompt design", "Structured feedback"],
-    "links": [
-      { "label": "Résumé analyzer prototype", "type": "demo", "url": "https://ai-resume-analyzer-offline.netlify.app/" },
-      { "label": "Interview simulator prototype", "type": "demo", "url": "https://ai-interview-simulator-offline.netlify.app/" }
-    ]
-  },
-  {
     "slug": "ai-resume-analyzer",
     "title": "AI Résumé Analyzer",
     "category": "Career Tools",
@@ -222,7 +175,7 @@
   },
   {
     "slug": "portfolio-website",
-    "title": "Personal Portfolio Website",
+    "title": "Personal Portfolio Website – Orbital v2",
     "category": "Web Development",
     "status": "Public Source",
     "summary": "This website: a dependency-free static build that turns one project catalog and one résumé timeline into the homepage, project index, and case-study pages.",

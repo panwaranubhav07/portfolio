@@ -9,8 +9,8 @@
   "github": "https://github.com/panwaranubhav07",
   "description": "Anubhav Panwar evaluates AI responses, tests software and coding workflows, and documents the evidence behind each result across Legal AI, benchmark QA, GenAI security evaluation, and multimodal data quality.",
   "about": [
-    "I’m Anubhav Panwar, an AI Evaluation and Software QA professional based in Meerut, India. My background combines Information Technology, law, and cyber law. I’ve worked on application debugging at HCLTech, coding and benchmark QA at Turing, legal AI evaluation at Outlier, and GenAI security evaluation at Alignerr.",
-    "I review model responses, code, test results, and data annotations against clear criteria. I look for unsupported claims, edge cases, inconsistent labels, and gaps between what a system is expected to do and what the evidence shows. My work also includes Hindi–English language QA, human preference ranking, and frame-by-frame video annotation."
+    "I’m Anubhav Panwar, an AI Evaluation and Software QA professional based in Meerut, India. My background combines Information Technology, law, and cyber law. I’ve worked on application debugging at HCLTech, coding and benchmark QA at Turing, legal AI evaluation at Outlier, and GenAI security evaluation at Alignerr. I currently review audio transcriptions at Welo Data.",
+    "I review model responses, code, test results, transcripts, and data annotations against clear criteria. I look for unsupported claims, edge cases, inconsistent labels, and gaps between what a system is expected to do and what the evidence shows. My work also includes Hindi–English language QA, human preference ranking, frame-by-frame video annotation, and audio transcription review."
   ],
   "domains": [
     {
@@ -41,7 +41,7 @@
     },
     {
       "title": "Legal & Language QA",
-      "items": ["Legal research", "Citation checks", "PII handling", "Hindi–English QA", "Translation review", "Transcription review"]
+      "items": ["Legal research", "Citation checks", "PII handling", "Hindi–English QA", "Translation review", "Transcription review", "Audio Transcription QA"]
     },
     {
       "title": "Software & Benchmark QA",
@@ -54,18 +54,23 @@
   ],
   "education": [
     {
-      "degree": "Diploma in Cyber Law",
+      "degree": "LL.M. (Master of Laws)",
+      "dates": "2026–Present",
+      "institution": "Chaudhary Charan Singh University, Meerut"
+    },
+    {
+      "degree": "Postgraduate Diploma in Cyber Crime and Law",
       "dates": "2025–2026",
       "institution": "Meerut College, Meerut"
     },
     {
-      "degree": "LL.B",
+      "degree": "LL.B.",
       "dates": "2023–2025",
       "institution": "Chaudhary Charan Singh University, Meerut"
     },
     {
       "degree": "B.Tech in Information Technology",
-      "dates": "2019–2022",
+      "dates": "2018–2022",
       "institution": "Sir Chhotu Ram Institute of Engineering & Technology, Chaudhary Charan Singh University, Meerut"
     }
   ],

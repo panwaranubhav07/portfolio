@@ -1,14 +1,14 @@
 {
-  "source": "Résumé dated 2026-12-10. Dates use YYYY or YYYY-MM. Use \"present\" for ongoing roles.",
+  "source": "Final résumé, December 2026. Dates use YYYY or YYYY-MM. Use \"present\" for ongoing roles.",
   "earlierBefore": 2023,
   "years": [2023, 2024, 2025, 2026],
   "entries": [
     {
       "id": "btech-it",
       "kind": "education",
-      "organization": "Sir Chhotu Ram Institute of Engineering & Technology, CCS University",
+      "organization": "Sir Chhotu Ram Institute of Engineering & Technology, Chaudhary Charan Singh University, Meerut",
       "role": "B.Tech in Information Technology",
-      "start": "2019",
+      "start": "2018",
       "end": "2022",
       "summary": "Studied Information Technology in Meerut, building the technical foundation for software and QA work."
     },
@@ -43,7 +43,7 @@
       "id": "llb",
       "kind": "education",
       "organization": "Chaudhary Charan Singh University, Meerut",
-      "role": "LL.B",
+      "role": "LL.B.",
       "start": "2023",
       "end": "2025",
       "summary": "Began formal legal study, including statutory interpretation and case analysis, alongside ongoing software and evaluation work."
@@ -73,17 +73,13 @@
       "role": "Legal AI Annotation & LLM Evaluation Specialist",
       "start": "2024-12",
       "end": "2026-03",
-      "summary": "Evaluated legal responses for reasoning, citation reliability, instruction adherence, and unsupported claims.",
-      "link": {
-        "label": "Related research outline: Legal LLM Evaluation Benchmark",
-        "href": "/work/legal-llm-evaluation-benchmark/"
-      }
+      "summary": "Evaluated legal responses for reasoning, citation reliability, instruction adherence, and unsupported claims."
     },
     {
       "id": "cyber-law-diploma",
       "kind": "education",
       "organization": "Meerut College, Meerut",
-      "role": "Diploma in Cyber Law",
+      "role": "Postgraduate Diploma in Cyber Crime and Law",
       "start": "2025",
       "end": "2026",
       "summary": "Studied cyber law to strengthen my review of data protection, sensitive information, and technology-related legal questions."
@@ -107,6 +103,15 @@
       "summary": "Reviewed gameplay videos, game mechanics, player interactions, and interface clarity against structured criteria."
     },
     {
+      "id": "llm",
+      "kind": "education",
+      "organization": "Chaudhary Charan Singh University, Meerut",
+      "role": "LL.M. (Master of Laws)",
+      "start": "2026",
+      "end": "present",
+      "summary": "Pursuing a Master of Laws, continuing the legal study behind my Legal AI review work."
+    },
+    {
       "id": "turing-video-annotation",
       "kind": "work",
       "organization": "Turing",
@@ -119,7 +124,7 @@
       "id": "turing-coding-task-qa",
       "kind": "work",
       "organization": "Turing",
-      "role": "Agent Web Specialist — Coding Task & Solution QA",
+      "role": "Agent Web Specialist – Coding Task & Solution QA",
       "start": "2026-08",
       "end": "2026-09",
       "summary": "Reviewed AI-generated coding problems and solutions for correctness and efficiency. Checked edge cases, regression coverage, Docker test requirements, and complexity metadata."
@@ -128,7 +133,7 @@
       "id": "turing-benchmark-qa",
       "kind": "work",
       "organization": "Turing",
-      "role": "Software & Benchmark Quality Assurance",
+      "role": "Software & Benchmark Quality Assurance – SVC Automated QC",
       "start": "2026-09",
       "end": "2026-11",
       "summary": "Compared benchmark instructions, reference outputs, rubrics, and deliverables. Reviewed QC logs, documented schema and spreadsheet defects, and supported revalidation.",
@@ -136,6 +141,15 @@
         "label": "Related independent work: Coding Agent Evaluation Dashboard",
         "href": "/work/coding-agent-evaluation-dashboard/"
       }
+    },
+    {
+      "id": "welo-audio-transcription",
+      "kind": "work",
+      "organization": "Welo Data",
+      "role": "Audio Transcription Reviewer",
+      "start": "2026-11",
+      "end": "present",
+      "summary": "Review audio recordings and transcripts for accuracy, completeness, and guideline adherence. Flag missing words, misheard speech, and audio–transcript mismatches, and check formatting and unclear-speech markings against project guidelines."
     }
   ]
 }
