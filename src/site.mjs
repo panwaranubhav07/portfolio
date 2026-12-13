@@ -240,20 +240,20 @@ function journey(site) {
     const ongoing = sorted.filter(entry => yearOf(entry.start) < year && yearOf(entry.end) > year);
     blocks.push({ id: String(year), label: String(year), note: '', cards, markers, ongoing });
   }
-  const marker = entry => `<li><span class="m-dot" aria-hidden="true"></span>${entry.kind === 'education' ? 'Completed' : 'Concluded'}: <a href="#j-${entry.id}">${esc(entry.role)}</a>${entry.kind === 'education' ? '' : ', ' + esc(entry.organization)} <span class="m-date">(${esc(formatDate(entry.end))})</span></li>`;
+  const marker = entry => `<li><span class="m-dot" aria-hidden="true"></span><span>${entry.kind === 'education' ? 'Completed' : 'Concluded'}: <a href="#j-${entry.id}">${esc(entry.role)}</a>${entry.kind === 'education' ? '' : ', ' + esc(entry.organization)} <span class="m-date">(${esc(formatDate(entry.end))})</span></span></li>`;
   return `<section id="journey" class="section journey" aria-labelledby="journey-title">
     <div class="wrap">
       ${sectionHead('journey-title', '02 · Journey', 'My Journey', 'Roles and study from my résumé, placed in the year each one began. Many of these ran in parallel, so each card keeps its full date range.')}
       <div class="timeline">
         ${blocks.map(block => `<section class="j-year${block.id === 'earlier' ? ' j-earlier' : ''}" aria-labelledby="y-${block.id}">
-          <div class="j-rail">
+          <div class="j-rail"><div class="j-rail-inner">
             <h3 id="y-${block.id}" class="j-year-label"><span class="j-node" aria-hidden="true"></span>${block.label}</h3>
             ${block.note ? `<p class="j-year-note">${block.note}</p>` : ''}
-          </div>
+          </div></div>
           <div class="j-content">
             ${block.markers.length || block.ongoing.length ? `<div class="j-context" data-reveal>
               ${block.markers.length ? `<ul class="j-markers">${block.markers.map(marker).join('')}</ul>` : ''}
-              ${block.ongoing.length ? `<p class="j-ongoing"><span>Continuing:</span> ${block.ongoing.map(entry => `<a href="#j-${entry.id}">${esc(entry.organization === 'Freelance' ? entry.role : entry.organization)}</a>`).join('')}</p>` : ''}
+              ${block.ongoing.length ? `<p class="j-ongoing"><span>Continuing:</span> ${block.ongoing.map(entry => `<a href="#j-${entry.id}">${esc(entry.kind === 'work' ? entry.organization : entry.role)}</a>`).join('')}</p>` : ''}
             </div>` : ''}
             ${block.cards.length ? `<div class="j-cards">${journeyCards(block.cards)}</div>` : ''}
           </div>
