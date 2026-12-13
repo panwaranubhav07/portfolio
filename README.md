@@ -1,25 +1,43 @@
 # Anubhav Panwar — Portfolio
 
-An animated, static portfolio for AI evaluation, software engineering and QA, legal AI, journalism, and video annotation. The homepage places the bio before projects. The central project catalog generates the project index and each case study.
+A static, animated portfolio for AI evaluation and software QA. One set of data files generates the homepage, the project index at `/work/`, and a case study at `/work/<slug>/` for each project.
 
 ## Local preview
 
 Use Node.js 20 or later. No packages are required.
 
 ```sh
-node src/build.mjs
-python -m http.server 8641 --directory dist
+node src/serve.mjs
 ```
 
-Open <http://localhost:8641/> and <http://localhost:8641/work/>. Netlify runs the same build and publishes `dist/` using `netlify.toml`.
+Open <http://localhost:8641/>. The server rebuilds `dist/` whenever a file in `src/` or `public/` changes. It also serves a local-only Editorial hero comparison at <http://localhost:8641/hero-options/>, which is never written to `dist/`.
 
-## Update the website
+For a one-off production build, run `node src/build.mjs`. Netlify runs the same command and publishes `dist/` (see `netlify.toml`).
 
-- Edit bio, experience, and page copy in `src/site.mjs`.
-- Edit colors, layout, and transitions in `public/assets/site.css`. The animated star field is built with CSS, inspired by [Astro Sphere](https://astro-sphere-demo.vercel.app/).
-- Add a project once in `src/projects.json`. Use a stable unique slug, supported status, short summary, problem, approach, outcome, scope, tags, and verified HTTPS links. Set `featured` for a homepage feature. An optional image needs a file in `public/assets/`, alt text, dimensions, and a caption.
-- Rebuild and open the homepage, `/work/`, and the new `/work/<slug>/` page. Test direct links unauthenticated. Keep private repositories out of the public catalog.
+## Update the content
 
-Motion respects the system setting and can be paused from the homepage. The site renders its bio, projects, and navigation as static HTML.
+| To change | Edit |
+| --- | --- |
+| Name, headline, about text, domains, skills, education, certifications, contact links | `src/profile.json` |
+| Roles and study in My Journey | `src/journey.json` |
+| Projects, featured case studies, evidence tables, screenshots | `src/projects.json` |
+| Page structure | `src/site.mjs` |
+| Colors, layout, motion | `public/assets/site.css` |
 
-The project images come from the public [Returns & Refunds Lab evidence](https://github.com/panwaranubhav07/returns-refunds-qa-lab/tree/main/evidence) and [GenAI Security Lab screenshots](https://github.com/panwaranubhav07/genai-security-lab/tree/main/docs/screenshots). Inter and Space Grotesk are distributed with their respective OFL notices in `public/assets/`.
+**Add a project:** add one object to `src/projects.json` with a unique lowercase slug, a supported status, `summary`, `problem`, `outcome`, `scope`, `stack`, and `links` (HTTPS only). Non-featured projects need `approach`. Featured projects need `contribution`, `tested`, and `evidence`, and may add an `evidenceTable` and `images`. Each image needs a file in `public/assets/`, alt text, width, height, and a caption.
+
+**Add a journey entry:** add `{ id, kind, organization, role, start, end, summary }` to `src/journey.json`. Dates use `YYYY` or `YYYY-MM`; `end` may be `"present"`. An optional `link` must point to an existing `/work/<slug>/` page.
+
+The build checks every file and stops with a message that names the file, the record, and the field, for example:
+
+```
+Build failed: src/projects.json → project 11 (sample-qa-review).links[0].url: "http://example.com" must use https://
+```
+
+Rebuild, then open the homepage, `/work/`, and the new case study. Keep phone numbers, raw résumé files, and private client details out of the data files.
+
+## Notes
+
+- The star field is generated at build time from a fixed seed, so it renders without JavaScript. Motion follows the system reduced-motion setting and can be paused with the Pause motion control.
+- Screenshots come from the public [Returns & Refunds QA Lab evidence](https://github.com/panwaranubhav07/returns-refunds-qa-lab/tree/main/evidence), the [GenAI Security Lab screenshots](https://github.com/panwaranubhav07/genai-security-lab/tree/main/docs/screenshots), and the live [AI Coding Agent Evaluation Dashboard](https://anubhav-coding-evaluation.streamlit.app/).
+- The star field design is inspired by [Astro Sphere](https://github.com/markhorn-dev/astro-sphere) (MIT). Inter and Space Grotesk ship with their OFL notices in `public/assets/`.
