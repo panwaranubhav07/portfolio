@@ -13,6 +13,8 @@ const icons = {
   github: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>',
   linkedin: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"/></svg>',
   mail: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M3 5.5h18v13H3zM3.5 6l8.5 7 8.5-7"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8Z"/></svg>',
   pin: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
 };
 
@@ -36,18 +38,25 @@ const sortKey = entry => entry.start.length === 4 ? entry.start + '-00' : entry.
 
 /* ---------- Page frame ---------- */
 
-function page(site, { title, description, path, body, current = '', image = '/assets/og.png', type = 'website', robots = '' }) {
+// Runs before the stylesheet so the first paint already uses the right theme.
+// Auto = Day from 06:00 to 17:59 and Night from 18:00 to 05:59 on the visitor's clock.
+// public/assets/theme.js keeps the same rules for the controls and live updates.
+const themeBoot = `(function(){var d=document.documentElement,p='auto';d.classList.add('js');try{p=localStorage.getItem('portfolio-theme')||'auto'}catch(e){}if(p!=='day'&&p!=='night')p='auto';var h=new Date().getHours();d.dataset.themePref=p;d.dataset.theme=p==='auto'?(h>=6&&h<18?'day':'night'):p})();`;
+
+function page(site, { title, description, path, body, current = '', image = '/assets/og.png', type = 'website', robots = '', scripts = [] }) {
   const url = site.profile.siteUrl + path;
   return `<!doctype html>
 <html lang="en" data-motion="on">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>${themeBoot}</script>
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
   ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" href="${url}">`}
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#060914">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#060914" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
   <meta property="og:site_name" content="${esc(site.profile.name)}">
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(description)}">
@@ -60,7 +69,8 @@ function page(site, { title, description, path, body, current = '', image = '/as
   <link rel="preload" href="/assets/spacegrotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/assets/stars.css">
-  <script src="/assets/motion.js" defer></script>
+  <script src="/assets/theme.js" defer></script>
+  <script src="/assets/motion.js" defer></script>${scripts.map(src => `\n  <script src="${src}" defer></script>`).join('')}
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -80,13 +90,26 @@ function header(site, current) {
       <nav class="main-nav" aria-label="Main">
         ${nav.map(([label, href]) => `<a href="${href}"${current === label ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
       </nav>
-      <div class="social">
-        <a href="${profile.github}" aria-label="GitHub profile">${icons.github}<span class="social-label">GitHub</span></a>
-        <a href="${profile.linkedin}" aria-label="LinkedIn profile">${icons.linkedin}<span class="social-label">LinkedIn</span></a>
+      <div class="header-tools">
+        <div class="social">
+          <a href="${profile.github}" aria-label="GitHub profile">${icons.github}<span class="social-label">GitHub</span></a>
+          <a href="${profile.linkedin}" aria-label="LinkedIn profile">${icons.linkedin}<span class="social-label">LinkedIn</span></a>
+        </div>
+        ${themeSwitch}
       </div>
     </div>
   </header>`;
 }
+
+// One click flips Day and Night; Auto hands the choice back to the visitor's clock.
+// Visible state comes from CSS on html[data-theme], so it is right on first paint.
+const themeSwitch = `<div class="theme-switch" role="group" aria-label="Colour theme">
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch colour theme">
+            <span class="theme-icon theme-icon-night">${icons.moon}</span><span class="theme-icon theme-icon-day">${icons.sun}</span>
+            <span class="theme-name"><span class="theme-name-night">Night</span><span class="theme-name-day">Day</span></span>
+          </button>
+          <button class="theme-auto" type="button" data-theme-auto aria-pressed="false" title="Auto: Day from 06:00 to 17:59, Night from 18:00 to 05:59 on your clock">Auto</button>
+        </div>`;
 
 function footer(site) {
   const { profile } = site;
@@ -106,7 +129,7 @@ function footer(site) {
 function heroActions(projectsHref = '#projects') {
   return `<div class="hero-actions">
     <a class="button button-primary" href="${projectsHref}">Explore Projects <span aria-hidden="true">→</span></a>
-    <a class="button button-ghost" href="#about">About Me</a>
+    <a class="button button-ghost" href="#contact">Contact Me</a>
   </div>`;
 }
 
@@ -125,11 +148,17 @@ function heroOrbital(site) {
   const { profile } = site;
   return `<section class="hero hero-orbital" aria-labelledby="hero-title">
     <div class="sky" aria-hidden="true">
+      <div class="sky-night"></div><div class="sky-day"></div>
       <div class="starfield"><div class="stars s1"></div><div class="stars s2"></div><div class="stars s3"></div></div>
       <div class="twinkles"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="orbit orbit-a"><span class="orbit-x"><span class="orbit-y"><span class="orbit-body"></span></span></span></div>
       <div class="orbit orbit-b"><span class="orbit-x"><span class="orbit-y"><span class="orbit-body"></span></span></span></div>
-      <div class="planet"><div class="planet-glow"></div></div>
+      <div class="horizon">
+        <div class="sun"><span class="sun-halo"></span><span class="sun-core"></span></div>
+        <div class="earth"><span class="earth-surface"></span><span class="earth-day"></span><span class="earth-rim"></span></div>
+        <div class="earth-glow"></div>
+      </div>
+      <canvas class="sky-canvas" width="0" height="0"></canvas>
     </div>
     <div class="wrap hero-inner">
       <h1 id="hero-title">
@@ -400,6 +429,7 @@ function home(site) {
     description: site.profile.description,
     path: '/',
     body: heroOrbital(site) + about(site) + journey(site) + projectsSection(site) + skills(site) + education(site) + contact(site),
+    scripts: ['/assets/sky.js'],
   });
 }
 
