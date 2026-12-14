@@ -1,0 +1,155 @@
+{
+  "source": "Final résumé, December 2026. Dates use YYYY or YYYY-MM. Use \"present\" for ongoing roles.",
+  "earlierBefore": 2023,
+  "years": [2023, 2024, 2025, 2026],
+  "entries": [
+    {
+      "id": "btech-it",
+      "kind": "education",
+      "organization": "Sir Chhotu Ram Institute of Engineering & Technology, Chaudhary Charan Singh University, Meerut",
+      "role": "B.Tech in Information Technology",
+      "start": "2018",
+      "end": "2022",
+      "summary": "Studied Information Technology in Meerut, building the technical foundation for software and QA work."
+    },
+    {
+      "id": "hcltech-software-engineer",
+      "kind": "work",
+      "organization": "HCLTech",
+      "role": "Software Engineer",
+      "start": "2020",
+      "end": "2024",
+      "summary": "Reviewed and debugged application code, investigated functional errors and regression risks, documented defects, and verified fixes against requirements."
+    },
+    {
+      "id": "appen-genai-trainer",
+      "kind": "work",
+      "organization": "Appen",
+      "role": "Generative AI Trainer",
+      "start": "2022-01",
+      "end": "present",
+      "summary": "Developed multilingual prompts and reviewed Hindi–English model outputs and annotations for accuracy, consistency, and instruction adherence."
+    },
+    {
+      "id": "freelance-legal-language",
+      "kind": "freelance",
+      "organization": "Freelance",
+      "role": "Legal AI & Language Evaluation",
+      "start": "2022-01",
+      "end": "present",
+      "summary": "Reviewed legal content, citations, and sensitive-information handling. Performed Hindi–English translation and transcription QA."
+    },
+    {
+      "id": "llb",
+      "kind": "education",
+      "organization": "Chaudhary Charan Singh University, Meerut",
+      "role": "LL.B.",
+      "start": "2023",
+      "end": "2025",
+      "summary": "Began formal legal study, including statutory interpretation and case analysis, alongside ongoing software and evaluation work."
+    },
+    {
+      "id": "alignerr-genai-security",
+      "kind": "work",
+      "organization": "Alignerr",
+      "role": "Generative AI Security Evaluation Engineer",
+      "start": "2024",
+      "end": "2026-03",
+      "summary": "Reviewed GenAI application behavior around authorization, sensitive information handling, and agent actions. Documented findings and remediation feedback."
+    },
+    {
+      "id": "telus-ai-evaluation",
+      "kind": "work",
+      "organization": "TELUS International",
+      "role": "AI Evaluation Projects",
+      "start": "2024-09",
+      "end": "2025-05",
+      "summary": "Reviewed AI-dubbed audio for translation accuracy, pronunciation, and consistency. Ranked model responses against evaluation criteria."
+    },
+    {
+      "id": "outlier-legal-ai",
+      "kind": "work",
+      "organization": "Outlier.ai",
+      "role": "Legal AI Annotation & LLM Evaluation Specialist",
+      "start": "2024-12",
+      "end": "2026-03",
+      "summary": "Evaluated legal responses for reasoning, citation reliability, instruction adherence, and unsupported claims."
+    },
+    {
+      "id": "cyber-law-diploma",
+      "kind": "education",
+      "organization": "Meerut College, Meerut",
+      "role": "Postgraduate Diploma in Cyber Crime and Law",
+      "start": "2025",
+      "end": "2026",
+      "summary": "Studied cyber law to strengthen my review of data protection, sensitive information, and technology-related legal questions."
+    },
+    {
+      "id": "outlier-data-partner",
+      "kind": "work",
+      "organization": "Outlier.ai",
+      "role": "Data Partner, Generative AI Trainer",
+      "start": "2025-01",
+      "end": "2026-06",
+      "summary": "Designed reasoning prompts, ranked model responses, and delivered rubric-based feedback."
+    },
+    {
+      "id": "freelance-gameplay-evaluation",
+      "kind": "freelance",
+      "organization": "Freelance",
+      "role": "Gameplay Evaluation",
+      "start": "2025",
+      "end": "present",
+      "summary": "Reviewed gameplay videos, game mechanics, player interactions, and interface clarity against structured criteria."
+    },
+    {
+      "id": "llm",
+      "kind": "education",
+      "organization": "Chaudhary Charan Singh University, Meerut",
+      "role": "LL.M. (Master of Laws)",
+      "start": "2026",
+      "end": "present",
+      "summary": "Pursuing a Master of Laws, continuing the legal study behind my Legal AI review work."
+    },
+    {
+      "id": "turing-video-annotation",
+      "kind": "work",
+      "organization": "Turing",
+      "role": "AI Video Annotation Specialist",
+      "start": "2026-04",
+      "end": "2026-05",
+      "summary": "Performed frame-by-frame annotation for object recognition, tracking, and classification. Checked label quality and consistency."
+    },
+    {
+      "id": "turing-coding-task-qa",
+      "kind": "work",
+      "organization": "Turing",
+      "role": "Agent Web Specialist – Coding Task & Solution QA",
+      "start": "2026-08",
+      "end": "2026-09",
+      "summary": "Reviewed AI-generated coding problems and solutions for correctness and efficiency. Checked edge cases, regression coverage, Docker test requirements, and complexity metadata."
+    },
+    {
+      "id": "turing-benchmark-qa",
+      "kind": "work",
+      "organization": "Turing",
+      "role": "Software & Benchmark Quality Assurance – SVC Automated QC",
+      "start": "2026-09",
+      "end": "2026-11",
+      "summary": "Compared benchmark instructions, reference outputs, rubrics, and deliverables. Reviewed QC logs, documented schema and spreadsheet defects, and supported revalidation.",
+      "link": {
+        "label": "Related independent work: Coding Agent Evaluation Dashboard",
+        "href": "/work/coding-agent-evaluation-dashboard/"
+      }
+    },
+    {
+      "id": "welo-audio-transcription",
+      "kind": "work",
+      "organization": "Welo Data",
+      "role": "Audio Transcription Reviewer",
+      "start": "2026-11",
+      "end": "present",
+      "summary": "Review audio recordings and transcripts for accuracy, completeness, and guideline adherence. Flag missing words, misheard speech, and audio–transcript mismatches, and check formatting and unclear-speech markings against project guidelines."
+    }
+  ]
+}
