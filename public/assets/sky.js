@@ -2,8 +2,9 @@
 // A seeded set of stars sits in front of the Milky Way image: most are faint
 // pinpoints, a few are brighter with a soft falloff, and a handful shimmer.
 // The sky behind the headline is kept sparse. With a mouse, the layers shift
-// slightly against the pointer: these stars most, the CSS star field less, the
-// galaxy least (via --px / --py), and they ease back when it leaves. As the
+// against the pointer anywhere over the hero: the nearest of these stars up to
+// about 9 px, the CSS star field about 4-6 px, the Milky Way about 3 px (via
+// --px / --py), easing toward the pointer and back to rest when it leaves. As the
 // sun rises (globe.js sends 'orbit:light'), stars near it fade first.
 // A loop runs only while something moves or shimmers, and only when the hero
 // is on screen and the tab is visible; with Pause motion or reduced motion the
@@ -20,7 +21,7 @@
   const still = () => root.dataset.motion === 'off' || reduce.matches;
 
   const SEED = 20261213;
-  const PARALLAX = 12;          // px shift of the nearest stars at the hero edge
+  const PARALLAX = 9;           // px shift of the nearest stars with the pointer at the hero edge
   const EASE = 0.06;
   const COLORS = ['#ffffff', '#eef2ff', '#d6e4ff', '#c3e2ff', '#fff1d6', '#ffe2c4'];
 
@@ -60,7 +61,7 @@
       if (quiet && x > quiet.left && x < quiet.right && y > quiet.top && y < quiet.bottom && next() > 0.22) continue;
       const roll = next();
       const bright = roll > 0.93;
-      const depth = bright ? 0.6 + next() * 0.4 : 0.15 + next() * 0.7;
+      const depth = bright ? 0.6 + next() * 0.4 : 0.35 + next() * 0.5;
       stars.push({
         x, y, depth, bright,
         size: bright ? 0.9 + next() * 0.8 : 0.3 + next() * 0.55,
@@ -120,7 +121,7 @@
   const wake = () => { if (!frame && onScreen && !document.hidden) frame = requestAnimationFrame(tick); };
 
   hero.addEventListener('pointermove', event => {
-    if (!finePointer.matches || still() || event.pointerType !== 'mouse') return;
+    if (!finePointer.matches || still() || event.pointerType !== 'mouse' || hero.classList.contains('is-dragging')) return;
     const box = hero.getBoundingClientRect();
     aimX = -((event.clientX - box.left) / box.width - 0.5) * 2 * PARALLAX;
     aimY = -((event.clientY - box.top) / box.height - 0.5) * 2 * PARALLAX * 0.6;

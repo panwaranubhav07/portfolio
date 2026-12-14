@@ -137,7 +137,7 @@ export function validateJourney(journey, projectSlugs, file = 'src/journey.json'
 }
 
 export function validateProfile(profile, file = 'src/profile.json') {
-  for (const key of ['name', 'headline', 'supporting', 'location', 'email', 'description']) text(profile[key], file, key);
+  for (const key of ['name', 'headline', 'heroHeadline', 'supporting', 'location', 'email', 'description']) text(profile[key], file, key);
   for (const key of ['siteUrl', 'linkedin', 'github']) httpsUrl(profile[key], file, key);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(profile.email)) fail(file, 'email', 'is not a valid address');
   for (const key of ['about', 'domains', 'skills', 'education', 'certifications']) {

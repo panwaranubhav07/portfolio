@@ -134,7 +134,8 @@ function heroActions(projectsHref = '#projects') {
   </div>`;
 }
 
-// "AI Evaluation & Software QA Specialist" → two balanced lines on wide screens.
+// "Legal AI Evaluation & Software QA Specialist" → two balanced lines on wide screens.
+// The homepage hero uses profile.heroHeadline; profile.headline stays in the page title and metadata.
 const headlineLines = text => {
   const index = text.indexOf('& ');
   if (index < 0) return esc(text);
@@ -168,7 +169,7 @@ function heroOrbital(site) {
     <div class="wrap hero-inner">
       <h1 id="hero-title">
         <span class="hero-name"><span class="pulse" aria-hidden="true"></span>${esc(profile.name)}</span>
-        <span class="hero-title">${headlineLines(profile.headline)}</span>
+        <span class="hero-title">${headlineLines(profile.heroHeadline)}</span>
       </h1>
       <p class="hero-copy">${esc(profile.supporting)}</p>
       ${heroActions()}
@@ -190,7 +191,7 @@ function heroEditorial(site, project) {
       <div class="editorial-copy">
         <h1 id="hero-title">
           <span class="hero-name"><span class="pulse" aria-hidden="true"></span>${esc(profile.name)}</span>
-          <span class="hero-title">${headlineLines(profile.headline)}</span>
+          <span class="hero-title">${headlineLines(profile.heroHeadline)}</span>
         </h1>
         <p class="hero-copy">${esc(profile.supporting)}</p>
         ${heroActions('/#projects')}
