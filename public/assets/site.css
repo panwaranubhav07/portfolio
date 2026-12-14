@@ -1,122 +1,118 @@
 /* Anubhav Panwar — portfolio styles.
    Fonts: Inter and Space Grotesk (OFL, notices in this folder).
-   Two art directions share one layout: Night (midnight Earth) and Day (sunrise).
-   html[data-theme] is set before first paint by the inline script in <head>;
-   without JavaScript the browser colour preference picks the theme. */
+   Three grades share one layout: Night (sun hidden behind Earth), Twilight
+   (a warm sliver of sun at the horizon) and Day (sun clear of the horizon).
+   html[data-theme] is set before first paint by the inline script in <head>.
+   While the light moves, theme.js blends the three palettes below and sets the
+   blended colours inline on <html>; .grade-probe lets it read each palette.
+   Every grade-dependent value is a plain colour here; gradients and shadows
+   are built from them once, further down. Without JavaScript the browser
+   colour preference picks Night or Day. */
 
 @font-face { font-family: "Inter"; src: url("/assets/inter.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: "Space Grotesk"; src: url("/assets/spacegrotesk.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 
-/* ---------- Theme tokens ---------- */
-:root, html[data-theme="night"], .hero-orbital {
-  color-scheme: dark;
-  --bg: #060914;
-  --bg-raise: #0a0f1f;
-  --surface: #0e1428;
-  --surface-2: #131a33;
-  --line: #222b47;
-  --line-soft: #1a2140;
-  --line-strong: #3d4a7a;
-  --text: #f2f3fb;
-  --text-soft: #d9ddef;
-  --muted: #b3bbd6;
-  --subtle: #939dbd;
-  --accent: #5eead4;
-  --accent-soft: #5eead414;
-  --accent-line: #5eead445;
-  --accent-2: #c4b5fd;
-  --accent-2-soft: #c4b5fd22;
-  --tint: #ffffff08;
-  --tint-2: #ffffff10;
-  --tint-3: #ffffff26;
-  --header-bg: #060914d1;
-  --header-line: #ffffff14;
-  --grad: linear-gradient(100deg, #d4c8ff 0%, #a9c4ff 45%, #6ee7d6 100%);
-  --heading: linear-gradient(180deg, #ffffff 30%, #c9ccec 100%);
-  --btn-bg: var(--grad);
-  --btn-text: #0a0d1c;
-  --btn-shadow: 0 8px 30px -10px #8b7cf6aa;
-  --btn-shadow-hover: 0 14px 36px -12px #8b7cf6cc;
-  --card-shadow: none;
-  --card-shadow-hover: 0 30px 60px -40px #6d5ff5aa;
-  --table-bg: #0a0f20;
-  --danger: #fda4af;
-  --danger-bg: #fb718512;
-  --danger-text: #ffd6dc;
-  --focus: #5eead4;
-  --selection-bg: #c4b5fd;
-  --selection-text: #0b0f1e;
-  --toggle-bg: #1a2242;
-  --toggle-icon: #c4b5fd;
-  --ghost-line: #ffffff30;
-  --ghost-bg: #ffffff08;
-  --card-glow: #9cc2ff14;
+/* ---------- Grade palettes ---------- */
+/* Night: near-black navy, deep ink-blue surfaces, soft white text, cyan and lavender. */
+:root, html[data-theme="night"], .grade-probe[data-palette="night"] {
+  --bg: #060914; --bg-raise: #0a0f1f; --surface: #0e1428; --surface-2: #131a33;
+  --line: #222b47; --line-soft: #1a2140; --line-strong: #3d4a7a;
+  --text: #f2f3fb; --text-soft: #d9ddef; --muted: #b3bbd6; --subtle: #939dbd;
+  --accent: #5eead4; --accent-2: #c4b5fd; --focus: #5eead4;
+  --header-bg: #060914d1; --header-line: #ffffff14;
+  --tint: #ffffff08; --tint-2: #ffffff10; --tint-3: #ffffff26; --ghost-line: #ffffff30; --ghost-bg: #ffffff08;
+  --grad-a: #d4c8ff; --grad-b: #a9c4ff; --grad-c: #6ee7d6;
+  --heading-a: #ffffff; --heading-b: #c9ccec;
+  --btn-a: #d4c8ff; --btn-b: #6ee7d6; --btn-text: #0a0d1c; --btn-glow: #8b7cf6aa;
+  --card-glow: #9cc2ff14; --card-shade: #00000000;
+  --toggle-bg: #1a2242; --toggle-icon: #c4b5fd; --table-bg: #0a0f20;
+  --danger: #fda4af; --danger-bg: #fb718512; --danger-text: #ffd6dc;
+  --selection-bg: #c4b5fd; --selection-text: #0b0f1e;
+  --hero-text: #f2f3fb; --hero-text-soft: #d9ddef; --hero-accent: #5eead4;
+  --hero-btn-a: #d4c8ff; --hero-btn-b: #6ee7d6; --hero-btn-text: #0a0d1c; --hero-glow: #8b7cf6aa;
+  --hero-heading-a: #ffffff; --hero-heading-b: #c9ccec; --hero-chip: #060914b3;
+  --sky-top: #03050c; --sky-mid: #050816; --sky-low: #071030; --sky-glow-a: #0d1c44; --sky-glow-b: #081132; --sky-hush: #04060fcc;
+}
+:root, html[data-theme="night"], html[data-theme="twilight"] { color-scheme: dark; }
+
+/* Twilight: evening light. Plum and rose-brown surfaces, warm off-white text,
+   amber and copper accents; in the hero a muted plum sky over an amber rim. */
+html[data-theme="twilight"], .grade-probe[data-palette="twilight"] {
+  --bg: #170f17; --bg-raise: #1e131d; --surface: #261724; --surface-2: #2f1d2c;
+  --line: #46293e; --line-soft: #34202f; --line-strong: #6e4459;
+  --text: #f8ede4; --text-soft: #eddcd0; --muted: #d2b8ab; --subtle: #b59789;
+  --accent: #f4a75e; --accent-2: #e9ae94; --focus: #f4a75e;
+  --header-bg: #170f17d6; --header-line: #ffe6d01a;
+  --tint: #ffe9dc08; --tint-2: #ffe9dc10; --tint-3: #ffe9dc26; --ghost-line: #ffe2cc33; --ghost-bg: #ffe9dc08;
+  --grad-a: #ffd6ab; --grad-b: #f6aa6d; --grad-c: #e5826a;
+  --heading-a: #fff4ea; --heading-b: #ecc9b3;
+  --btn-a: #ffd0a0; --btn-b: #ec925e; --btn-text: #2a1020; --btn-glow: #e0805aa0;
+  --card-glow: #f4a75e14; --card-shade: #00000000;
+  --toggle-bg: #34202f; --toggle-icon: #f4a75e; --table-bg: #1e131d;
+  --danger: #fda4af; --danger-bg: #fb718514; --danger-text: #ffd6dc;
+  --selection-bg: #f4a75e; --selection-text: #1d0f18;
+  --hero-text: #fbf1e8; --hero-text-soft: #efdccf; --hero-accent: #f6b47c;
+  --hero-btn-a: #ffd3a8; --hero-btn-b: #ef945d; --hero-btn-text: #2a1020; --hero-glow: #e0805aa0;
+  --hero-heading-a: #fff6ec; --hero-heading-b: #f1cdb2; --hero-chip: #170f17b3;
+  --sky-top: #070510; --sky-mid: #160d1f; --sky-low: #33182c; --sky-glow-a: #6e3437; --sky-glow-b: #3a1a33; --sky-hush: #0a0610cc;
 }
 
-html[data-theme="day"] {
-  color-scheme: light;
-  --bg: #f6f3ec;
-  --bg-raise: #efe9dd;
-  --surface: #fffdf8;
-  --surface-2: #ffffff;
-  --line: #e0d8c8;
-  --line-soft: #ebe5d8;
-  --line-strong: #c4b8a0;
-  --text: #191b21;
-  --text-soft: #30333b;
-  --muted: #50545f;
-  --subtle: #676b75;
-  --accent: #0f766e;
-  --accent-soft: #0f766e12;
-  --accent-line: #0f766e40;
-  --accent-2: #9a4a12;
-  --accent-2-soft: #9a4a1214;
-  --tint: #2a20100a;
-  --tint-2: #2a201012;
-  --tint-3: #2a201024;
-  --header-bg: #f6f3ecdb;
-  --header-line: #1a140a17;
-  --grad: linear-gradient(100deg, #0f766e 0%, #b45f0c 100%);
-  --heading: linear-gradient(180deg, #14161c 40%, #3a3e4b 100%);
-  --btn-bg: #191b21;
-  --btn-text: #f8f5ee;
-  --btn-shadow: 0 10px 24px -14px #191b21aa;
-  --btn-shadow-hover: 0 16px 30px -16px #191b21cc;
-  --card-shadow: 0 1px 2px #1a140a0d;
-  --card-shadow-hover: 0 24px 50px -32px #3b2a1066;
-  --table-bg: #fffdf8;
-  --danger: #b4233c;
-  --danger-bg: #fdecee;
-  --danger-text: #7a1a2b;
-  --focus: #0f766e;
-  --selection-bg: #0f766e2e;
-  --selection-text: #191b21;
-  --toggle-bg: #ffffff;
-  --toggle-icon: #c26a06;
-  --ghost-line: #191b2140;
-  --ghost-bg: #fffdf8b3;
-  --card-glow: #d9952f1c;
+/* Day: ivory and light stone surfaces, dark ink text, restrained teal and blue. */
+html[data-theme="day"], .grade-probe[data-palette="day"] {
+  --bg: #f6f3ec; --bg-raise: #efe9dd; --surface: #fffdf8; --surface-2: #ffffff;
+  --line: #e0d8c8; --line-soft: #ebe5d8; --line-strong: #c4b8a0;
+  --text: #191b21; --text-soft: #30333b; --muted: #50545f; --subtle: #676b75;
+  --accent: #0f766e; --accent-2: #2d5ba3; --focus: #0f766e;
+  --header-bg: #f6f3ecdb; --header-line: #1a140a17;
+  --tint: #2a20100a; --tint-2: #2a201012; --tint-3: #2a201024; --ghost-line: #191b2140; --ghost-bg: #fffdf8b3;
+  --grad-a: #0f766e; --grad-b: #1f6a9a; --grad-c: #2d5ba3;
+  --heading-a: #14161c; --heading-b: #3a3e4b;
+  --btn-a: #191b21; --btn-b: #191b21; --btn-text: #f8f5ee; --btn-glow: #191b21aa;
+  --card-glow: #2d5ba314; --card-shade: #1a140a0d;
+  --toggle-bg: #ffffff; --toggle-icon: #b86206; --table-bg: #fffdf8;
+  --danger: #b4233c; --danger-bg: #fdecee; --danger-text: #7a1a2b;
+  --selection-bg: #0f766e2e; --selection-text: #191b21;
+  --hero-text: #f5f7fc; --hero-text-soft: #e1e8f5; --hero-accent: #9bd6ff;
+  --hero-btn-a: #fbf8f1; --hero-btn-b: #e3edfb; --hero-btn-text: #14161c; --hero-glow: #9cc4ff80;
+  --hero-heading-a: #ffffff; --hero-heading-b: #d6e4f8; --hero-chip: #0b1530b3;
+  --sky-top: #04060f; --sky-mid: #070c22; --sky-low: #10244f; --sky-glow-a: #2a4c8f; --sky-glow-b: #142a5e; --sky-hush: #050a1acc;
 }
+html[data-theme="day"] { color-scheme: light; }
 
-/* No JavaScript: follow the browser preference. */
+/* No JavaScript: follow the browser preference (Day when it asks for light). */
 @media (prefers-color-scheme: light) {
   html:not([data-theme]) {
     color-scheme: light;
     --bg: #f6f3ec; --bg-raise: #efe9dd; --surface: #fffdf8; --surface-2: #ffffff;
     --line: #e0d8c8; --line-soft: #ebe5d8; --line-strong: #c4b8a0;
     --text: #191b21; --text-soft: #30333b; --muted: #50545f; --subtle: #676b75;
-    --accent: #0f766e; --accent-soft: #0f766e12; --accent-line: #0f766e40; --accent-2: #9a4a12; --accent-2-soft: #9a4a1214;
-    --tint: #2a20100a; --tint-2: #2a201012; --tint-3: #2a201024;
+    --accent: #0f766e; --accent-2: #2d5ba3; --focus: #0f766e;
     --header-bg: #f6f3ecdb; --header-line: #1a140a17;
-    --grad: linear-gradient(100deg, #0f766e 0%, #b45f0c 100%);
-    --heading: linear-gradient(180deg, #14161c 40%, #3a3e4b 100%);
-    --btn-bg: #191b21; --btn-text: #f8f5ee; --btn-shadow: 0 10px 24px -14px #191b21aa; --btn-shadow-hover: 0 16px 30px -16px #191b21cc;
-    --card-shadow: 0 1px 2px #1a140a0d; --card-shadow-hover: 0 24px 50px -32px #3b2a1066;
-    --table-bg: #fffdf8; --danger: #b4233c; --danger-bg: #fdecee; --danger-text: #7a1a2b;
-    --focus: #0f766e; --selection-bg: #0f766e2e; --selection-text: #191b21;
-    --toggle-bg: #ffffff; --toggle-icon: #c26a06; --ghost-line: #191b2140; --ghost-bg: #fffdf8b3; --card-glow: #d9952f1c;
+    --tint: #2a20100a; --tint-2: #2a201012; --tint-3: #2a201024; --ghost-line: #191b2140; --ghost-bg: #fffdf8b3;
+    --grad-a: #0f766e; --grad-b: #1f6a9a; --grad-c: #2d5ba3; --heading-a: #14161c; --heading-b: #3a3e4b;
+    --btn-a: #191b21; --btn-b: #191b21; --btn-text: #f8f5ee; --btn-glow: #191b21aa;
+    --card-glow: #2d5ba314; --card-shade: #1a140a0d; --toggle-bg: #ffffff; --toggle-icon: #b86206; --table-bg: #fffdf8;
+    --danger: #b4233c; --danger-bg: #fdecee; --danger-text: #7a1a2b; --selection-bg: #0f766e2e; --selection-text: #191b21;
   }
 }
+
+/* Built from the colours above, so they follow every blend. */
+:root {
+  --light: 0;
+  --page-bg: var(--bg);
+  --accent-soft: color-mix(in srgb, var(--accent) 8%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 27%, transparent);
+  --accent-2-soft: color-mix(in srgb, var(--accent-2) 12%, transparent);
+  --grad: linear-gradient(100deg, var(--grad-a) 0%, var(--grad-b) 45%, var(--grad-c) 100%);
+  --heading: linear-gradient(180deg, var(--heading-a) 35%, var(--heading-b) 100%);
+  --btn-bg: linear-gradient(100deg, var(--btn-a), var(--btn-b));
+  --btn-shadow: 0 8px 28px -12px var(--btn-glow);
+  --btn-shadow-hover: 0 14px 34px -14px var(--btn-glow);
+  --card-shadow: 0 1px 2px var(--card-shade);
+  --card-shadow-hover: 0 28px 56px -38px var(--btn-glow);
+}
+html[data-theme="twilight"] { --light: .5; }
+html[data-theme="day"] { --light: 1; }
 
 :root {
   --radius: 18px;
@@ -184,34 +180,35 @@ html[data-theme="day"] .brand img { filter: invert(1) hue-rotate(180deg) saturat
 .social { display: flex; gap: 2px; }
 .social a { padding: 0 12px; }
 
-/* Theme switch: one click flips Day and Night; Auto follows the clock. */
+/* Grade control: Day, Twilight, Night, Auto. The pressed button is the mode and
+   shows its name; a dot marks the grade in effect (in Auto, or mid-transition),
+   so the state never depends on colour alone. */
 .theme-switch {
   display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px;
   border: 1px solid var(--line); background: var(--tint);
 }
 html:not(.js) .theme-switch { display: none; }
-.theme-toggle, .theme-auto {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 38px; border: 0; border-radius: 999px; cursor: pointer;
-  font-size: .84rem; font-weight: 600; transition: background-color .2s, color .2s, box-shadow .2s;
+.grade-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 38px; min-height: 38px; padding: 0 10px; border: 0; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--muted); font-size: .84rem; font-weight: 600;
+  transition: background-color .2s, color .2s, box-shadow .2s;
 }
-.theme-toggle { gap: 7px; padding: 0 13px 0 10px; background: var(--toggle-bg); color: var(--text); box-shadow: 0 1px 3px #0000002e, inset 0 0 0 1px var(--line); }
-.theme-toggle:hover { box-shadow: 0 2px 8px #00000033, inset 0 0 0 1px var(--line-strong); }
-.theme-icon { display: inline-flex; color: var(--toggle-icon); }
-.theme-name { display: inline-block; min-width: 2.75em; text-align: left; }
-.theme-auto { min-width: 44px; padding: 0 11px; background: transparent; color: var(--muted); }
-.theme-auto:hover { color: var(--text); background: var(--tint-2); }
-html[data-theme-pref="auto"] .theme-auto { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
-/* A dot marks Auto as active, so the state does not depend on colour alone. */
-html[data-theme-pref="auto"] .theme-auto::before { content: ""; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; }
-.theme-icon-day, .theme-name-day,
-html[data-theme="day"] .theme-icon-night, html[data-theme="day"] .theme-name-night { display: none; }
-html[data-theme="day"] .theme-icon-day { display: inline-flex; }
-html[data-theme="day"] .theme-name-day { display: inline; }
-@media (prefers-color-scheme: light) {
-  html:not([data-theme]) .theme-icon-night, html:not([data-theme]) .theme-name-night { display: none; }
-  html:not([data-theme]) .theme-icon-day { display: inline-flex; }
-  html:not([data-theme]) .theme-name-day { display: inline; }
+.grade-btn svg { flex: 0 0 auto; width: 17px; height: 17px; }
+.grade-btn:hover { color: var(--text); background: var(--tint-2); }
+/* Names stay in the accessibility tree; only the pressed one is shown. */
+.grade-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.grade-btn[aria-pressed="true"] {
+  padding: 0 12px 0 10px; background: var(--toggle-bg); color: var(--text);
+  box-shadow: 0 1px 3px #0000002e, inset 0 0 0 1px var(--line);
 }
+.grade-btn[aria-pressed="true"] svg { color: var(--toggle-icon); }
+.grade-btn[aria-pressed="true"] .grade-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+.grade-btn[data-effective]:not([aria-pressed="true"])::after {
+  content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px;
+  border-radius: 50%; background: var(--accent);
+}
+.grade-btn[data-effective]:not([aria-pressed="true"]) { color: var(--text-soft); }
 
 @media (max-width: 1000px) {
   .social-label { display: none; }
@@ -229,10 +226,14 @@ html[data-theme="day"] .theme-name-day { display: inline; }
   .brand span { display: none; }
   .social { gap: 0; }
 }
+@media (max-width: 480px) {
+  .grade-btn[aria-pressed="true"] .grade-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .grade-btn, .grade-btn[aria-pressed="true"] { padding: 0; min-width: 36px; }
+}
 @media (max-width: 360px) {
   .main-nav a { padding: 0 6px; font-size: .86rem; }
-  .theme-name { display: none; }
-  .theme-toggle { padding: 0 10px; min-width: 40px; }
+  .theme-switch { gap: 0; padding: 2px; }
+  .grade-btn, .grade-btn[aria-pressed="true"] { min-width: 34px; }
 }
 
 /* ---------- Buttons ---------- */
@@ -256,41 +257,47 @@ html[data-theme="day"] .theme-name-day { display: inline; }
    the centre sits at Y + D/4 and the top of the arc at Y - D/4. D is a share of
    the hero width (--earth-k), and every vertical size below is written as a
    percentage of width (padding and margins resolve against width), so the art,
-   the static fallback and the drag band always line up. The hero always uses
-   the Night tokens because its sky is space in both themes; --page-bg is the
-   colour of the next section, which the Earth fades into.
-   --day (0 = night, .5 = dawn, 1 = day) is set from the theme here and moved
-   by globe.js during a preview. */
-:root { --page-bg: #060914; }
-html[data-theme="day"] { --page-bg: #f6f3ec; }
-@media (prefers-color-scheme: light) { html:not([data-theme]) { --page-bg: #f6f3ec; } }
+   the static fallback and the drag band always line up. The hero sky is space
+   in every grade, so its copy uses the hero colours of the current grade;
+   --page-bg is the colour of the next section, which the Earth fades into.
+   --day is the shared light (0 Night, .5 Twilight, 1 Day) from theme.js. */
+@media (prefers-color-scheme: light) { html:not([data-theme]) { --light: 1; } }
 
 .hero { position: relative; isolation: isolate; overflow: hidden; color: var(--text); }
 .hero-orbital {
-  --day: 0;
+  color-scheme: dark;
+  --text: var(--hero-text); --text-soft: var(--hero-text-soft); --muted: var(--hero-text-soft);
+  --accent: var(--hero-accent); --focus: var(--hero-accent);
+  --tint-2: #ffffff12; --tint-3: #ffffff2b; --line-strong: #ffffff59;
+  --ghost-line: #ffffff38; --ghost-bg: #ffffff0a;
+  --heading: linear-gradient(180deg, var(--hero-heading-a) 35%, var(--hero-heading-b) 100%);
+  --btn-bg: linear-gradient(100deg, var(--hero-btn-a), var(--hero-btn-b));
+  --btn-text: var(--hero-btn-text);
+  --btn-shadow: 0 8px 30px -10px var(--hero-glow);
+  --btn-shadow-hover: 0 14px 36px -12px var(--hero-glow);
+  --accent-soft: color-mix(in srgb, var(--hero-accent) 10%, transparent);
+  --day: var(--light);
   --earth-k: 1.95;
-  --cap-gap: clamp(30px, 6vw, 64px);
+  --cap-gap: clamp(44px, 6vw, 64px);
   --stars: clamp(0, 1 - var(--day) * 1.25, 1);
   --px: 0px; --py: 0px;
   padding: clamp(44px, 7vw, 84px) 0 calc(var(--earth-k) * 25% + var(--cap-gap));
-  background: #04060f;
+  background: linear-gradient(var(--sky-top), var(--sky-top)) top / 100% calc(100% - 3px) no-repeat, var(--page-bg);
 }
-html[data-theme="day"] .hero-orbital { --day: 1; }
-@media (prefers-color-scheme: light) { html:not([data-theme]) .hero-orbital { --day: 1; } }
 @media (min-width: 640px) { .hero-orbital { --earth-k: 1.5; } }
 @media (min-width: 1024px) { .hero-orbital { --earth-k: 1.24; } }
 
 .orbital-scene { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .orbital-scene > * { position: absolute; inset: 0; }
+/* The hero can end on a fraction of a pixel, and the sky layers would then
+   tint the first pixel row of the next section. The scene stops 1px short;
+   the hero's own background is the next section's colour there, and the
+   Earth fade has already reached that colour. */
+.orbital-scene { clip-path: inset(0 0 1px 0); }
 .sky-space {
   background:
-    radial-gradient(120% 60% at 50% 100%, #0d1c44 0%, #081132 30%, transparent 70%),
-    linear-gradient(180deg, #03050c 0%, #050816 60%, #071030 100%);
-}
-.sky-space::after {
-  content: ""; position: absolute; inset: 0;
-  background: radial-gradient(120% 70% at 50% 100%, #3d6fb8 0%, #1b3570 34%, #0a1638 62%, transparent 85%);
-  opacity: calc(var(--day) * .55);
+    radial-gradient(120% 64% at 50% 100%, var(--sky-glow-a) 0%, var(--sky-glow-b) 32%, transparent 72%),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 58%, var(--sky-low) 100%);
 }
 .sky-galaxy {
   inset: -24px;
@@ -307,9 +314,9 @@ html[data-theme="day"] .hero-orbital { --day: 1; }
 .stars.s2 { animation-duration: 160s; translate: calc(var(--px, 0px) * .7) calc(var(--py, 0px) * .7); }
 /* Quieter sky behind the copy so the headline reads first. */
 .sky-hush {
-  background: radial-gradient(50% 42% at 50% 34%, #04060fcc 0%, #04060f80 45%, transparent 100%);
+  background: radial-gradient(50% 42% at 50% 34%, var(--sky-hush) 0%, color-mix(in srgb, var(--sky-hush) 62%, transparent) 45%, transparent 100%);
 }
-@media (max-width: 639px) { .sky-hush { background: radial-gradient(90% 46% at 50% 36%, #04060fd9 0%, #04060f8c 50%, transparent 100%); } }
+@media (max-width: 639px) { .sky-hush { background: radial-gradient(90% 46% at 50% 36%, var(--sky-hush) 0%, color-mix(in srgb, var(--sky-hush) 68%, transparent) 50%, transparent 100%); } }
 
 /* Static render of the same crop: first paint, reduced data, and the fallback
    if WebGL or a texture fails. Its height is a share of the width, so it
@@ -343,19 +350,6 @@ html[data-theme="day"] .earth-fallback { background-image: url("/assets/earth-ca
 html.js .earth-hit { cursor: grab; }
 .hero-orbital.is-dragging .earth-hit { cursor: grabbing; }
 .earth-hit:focus-visible { outline: 2px solid var(--focus); outline-offset: -6px; border-radius: 28px; }
-.globe-cue {
-  position: absolute; left: 50%; bottom: 0; z-index: 4; transform: translateX(-50%);
-  margin: 0 0 calc(var(--earth-k) * 25% - 76px);
-  display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 11px; border-radius: 999px; white-space: nowrap;
-  border: 1px solid #ffffff2e; background: #060a18a8; color: #e3e8f7;
-  font-size: .84rem; font-weight: 500; letter-spacing: .01em; pointer-events: none; backdrop-filter: blur(6px);
-  transition: opacity .6s ease .3s, visibility .6s ease .3s;
-}
-.globe-cue svg { color: var(--accent); }
-html:not(.js) .globe-cue { display: none; }
-.hero-orbital:not(.has-earth) .globe-cue { visibility: hidden; opacity: 0; }
-.earth-hit:focus-visible + .globe-cue { border-color: var(--focus); }
-@media (max-width: 639px) { .globe-cue { margin-bottom: calc(var(--earth-k) * 25% - 64px); font-size: .8rem; } }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Copy: centred above the horizon. */
@@ -363,18 +357,30 @@ html:not(.js) .globe-cue { display: none; }
 .hero h1 { display: grid; gap: 22px; justify-items: center; }
 .hero-name {
   display: inline-flex; align-items: center; gap: 10px; font: 500 .9rem/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-soft);
-  padding: 9px 16px; border-radius: 999px; border: 1px solid var(--tint-3); background: color-mix(in srgb, var(--bg) 70%, transparent);
+  padding: 9px 16px; border-radius: 999px; border: 1px solid var(--tint-3); background: var(--hero-chip);
 }
 .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulse 2.6s ease-out infinite; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
 .hero-title {
-  font-size: clamp(2.3rem, 5.6vw, 4.6rem); line-height: 1.02; letter-spacing: -.035em; font-weight: 600;
+  max-width: 100%;
+  font-size: clamp(1.3rem, 6.6vw, 2.3rem); line-height: 1.08; letter-spacing: -.03em; font-weight: 600;
   background: var(--heading); -webkit-background-clip: text; background-clip: text; color: transparent;
-  text-wrap: balance; text-shadow: none;
+  text-shadow: none;
 }
-.ht-line { display: block; }
-/* Phones: size the title so each half of the headline stays on one line. */
-@media (max-width: 560px) { .hero-title { font-size: clamp(1.6rem, 8.1vw, 2.3rem); } .ht-line { text-wrap: balance; } }
+/* Three phrases. Narrow and medium screens: one phrase per line. Wide screens:
+   the first two share a line, joined by a dot, and the third sits below.
+   Separators that become line breaks are hidden visually but stay in the H1. */
+.ht-phrase { display: block; text-wrap: balance; }
+.ht-sep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
+@media (min-width: 640px) { .hero-title { font-size: clamp(2.2rem, 5.2vw, 3.3rem); line-height: 1.06; } }
+@media (min-width: 1100px) {
+  .hero-orbital .hero-inner { max-width: 1120px; }
+  .hero-title { font-size: clamp(2.6rem, 3.45vw, 3.4rem); }
+  .ht-phrase { display: inline; white-space: nowrap; }
+  .ht-phrase:last-child { display: block; }
+  .ht-sep-1 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; opacity: .5; }
+  .hero-orbital .hero-copy { max-width: 740px; }
+}
 .hero-copy { max-width: 660px; margin: 24px auto 32px; color: var(--text-soft); font-size: clamp(1.02rem, 1.5vw, 1.14rem); text-wrap: pretty; }
 .hero-orbital .hero-actions { justify-content: center; }
 .hero-inner > * { animation: rise .9s var(--ease) both; }
@@ -382,18 +388,7 @@ html:not(.js) .globe-cue { display: none; }
 .hero-inner > .hero-actions { animation-delay: .22s; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
-.motion-toggle {
-  position: absolute; right: max(16px, calc((100% - var(--max)) / 2)); bottom: 22px; z-index: 5;
-  display: inline-flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 14px 0 12px;
-  border: 1px solid var(--tint-3); border-radius: 999px; background: color-mix(in srgb, var(--bg) 80%, transparent); color: var(--muted);
-  font-size: .84rem; cursor: pointer; backdrop-filter: blur(8px);
-}
-.motion-toggle:hover { color: var(--text); border-color: var(--line-strong); }
-.motion-icon { position: relative; width: 10px; height: 11px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; }
-.motion-toggle[aria-pressed="true"] .motion-icon { border: 0; width: 0; height: 0; border-left: 10px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
-html[data-theme="day"] .hero-orbital .motion-toggle { background: #f6f3ecd9; color: #3d3a33; border-color: #00000024; }
-
-/* Paused or reduced motion: decorative animation stops. */
+/* Reduced motion (system setting): decorative animation stops. */
 html[data-motion="off"] .orbital-scene *, html[data-motion="off"] .pulse { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -423,7 +418,6 @@ html[data-theme="day"] .sky-quiet .starfield { opacity: 0; }
 .shot-frame:hover { transform: rotate(0) translateY(-4px); }
 .editorial-shot figcaption { margin-top: 14px; color: var(--subtle); font-size: .9rem; }
 .editorial-shot figcaption strong { color: var(--muted); font-weight: 600; }
-.hero-editorial .motion-toggle { bottom: 14px; }
 @media (max-width: 860px) {
   .editorial-grid { grid-template-columns: 1fr; }
   .shot-frame { transform: none; }
@@ -535,7 +529,7 @@ html[data-theme="day"] .sky-quiet .starfield { opacity: 0; }
   border: 1px solid var(--line); box-shadow: var(--card-shadow);
   transition: border-color .3s, transform .4s var(--ease), box-shadow .4s var(--ease);
 }
-html[data-theme="night"] .feature-card { background: linear-gradient(140deg, #10173000, #10173099), var(--bg-raise); }
+html:not([data-theme="day"]) .feature-card { background: linear-gradient(140deg, transparent, color-mix(in srgb, var(--surface-2) 60%, transparent)), var(--bg-raise); }
 .feature-card:hover, .feature-card:focus-within { border-color: var(--line-strong); box-shadow: var(--card-shadow-hover); }
 .feature-card.is-flipped .feature-visual { order: 2; }
 .feature-visual { min-width: 0; }
@@ -612,7 +606,7 @@ html[data-theme="day"] .shot img { box-shadow: 0 18px 40px -28px #3b2a1059; }
 /* Skills */
 .skill-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .skill-group { padding: 24px 22px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--card-shadow); }
-html[data-theme="night"] .skill-group { background: var(--bg-raise); }
+html:not([data-theme="day"]) .skill-group { background: var(--bg-raise); }
 .skill-group h3 { font-size: 1.08rem; margin-bottom: 16px; }
 .skill-group ul { display: flex; flex-wrap: wrap; gap: 8px; }
 .skill-group li { padding: 5px 11px; border-radius: 999px; background: var(--tint); border: 1px solid var(--line-soft); color: var(--text-soft); font-size: .86rem; }
@@ -711,7 +705,6 @@ a.contact-link:hover { border-color: var(--line-strong); background: var(--surfa
   .hero-copy { margin: 20px auto 26px; }
   .hero-actions { flex-direction: column; align-items: stretch; }
   .hero-actions .button { width: 100%; }
-  .motion-toggle { right: 16px; bottom: 14px; }
   .section { padding: 68px 0; }
 }
 @media (max-width: 360px) {
@@ -724,6 +717,6 @@ a.contact-link:hover { border-color: var(--line-strong); background: var(--surfa
 }
 
 @media print {
-  .site-header, .sky, .motion-toggle, .skip { display: none !important; }
+  .site-header, .sky, .skip { display: none !important; }
   body { background: #fff; color: #000; }
 }

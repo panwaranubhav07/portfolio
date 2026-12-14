@@ -1,30 +1,15 @@
 // Progressive enhancement only: the site is complete without this file.
-// 1. Pause Motion button for the hero sky (remembered on this device).
+// 1. Motion follows the visitor's system setting only (prefers-reduced-motion).
+//    Earlier versions had a site Pause button that saved 'portfolio-motion';
+//    that saved value is removed so it can never freeze the hero again.
 // 2. Gentle reveal for sections below the fold.
 // 3. Cursor-following card highlight.
 (() => {
   const root = document.documentElement;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const KEY = 'portfolio-motion';
-  let paused = false;
-  try { paused = localStorage.getItem(KEY) === 'paused'; } catch { /* storage may be blocked */ }
+  try { localStorage.removeItem('portfolio-motion'); } catch { /* storage may be blocked */ }
 
-  const toggles = document.querySelectorAll('.motion-toggle');
-  function apply() {
-    root.dataset.motion = paused || reduce.matches ? 'off' : 'on';
-    for (const button of toggles) {
-      button.hidden = reduce.matches;
-      button.setAttribute('aria-pressed', String(paused));
-      button.querySelector('.motion-text').textContent = paused ? 'Play motion' : 'Pause motion';
-    }
-  }
-  for (const button of toggles) {
-    button.addEventListener('click', () => {
-      paused = !paused;
-      try { localStorage.setItem(KEY, paused ? 'paused' : 'playing'); } catch { /* ignore */ }
-      apply();
-    });
-  }
+  const apply = () => { root.dataset.motion = reduce.matches ? 'off' : 'on'; };
   reduce.addEventListener('change', apply);
   apply();
 

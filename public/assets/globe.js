@@ -5,12 +5,13 @@
 // arc whose apex is centred. CSS reserves exactly that space, so the canvas,
 // the static fallback image and the drag band always agree.
 //
-// Lighting: one value, day (0 night, .5 dawn, 1 day), sets the sun position,
-// the light direction, the atmosphere colour, city lights and the local star
-// fade. The site theme sets the baseline. Dragging the Earth sideways, or the
-// arrow keys on it, previews other values in the hero only and never changes
-// the saved theme. In Auto the preview eases back to the local-time baseline
-// after a short pause; with a manual theme it stays until the theme changes.
+// Lighting: the site-wide light value from theme.js (0 Night, .5 Twilight,
+// 1 Day) sets the sun position, the light direction, the atmosphere colour,
+// city lights, the local star fade and the colour the Earth fades into.
+// Dragging the Earth sideways, or the arrow keys on it, turns the surface and
+// moves that shared light, so the whole site changes with it. theme.js decides
+// what happens on release (Auto: linger, then return to local time; a manual
+// grade: settle on the nearest grade).
 //
 // Textures: NASA Blue Marble (June 2004) and Black Marble (2016), plus an
 // original cloud map; see tools/earth/prepare-assets.py. If WebGL or a texture
@@ -21,18 +22,18 @@
   const hit = hero && hero.querySelector('.earth-hit');
   if (!hero || !canvas || !hit) return;
   const root = document.documentElement;
-  const themes = window.portfolioTheme;
+  const light = window.portfolioLight;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const coarse = window.matchMedia('(pointer: coarse)');
   const still = () => root.dataset.motion === 'off' || reduce.matches;
-  const auto = () => (themes ? themes.preference() : 'auto') === 'auto';
-  const baseline = () => (root.dataset.theme === 'day' ? 1 : 0);
+  const GRADE_VALUES = [0, 0.5, 1];
+  const NAMES = { 0: 'Night', 0.5: 'Twilight', 1: 'Day' };
+  const lightValue = () => (light ? light.value() : (root.dataset.theme === 'day' ? 1 : root.dataset.theme === 'twilight' ? 0.5 : 0));
+  const lightTarget = () => (light ? light.target() : lightValue());
 
   const DRAG_DAY = 2.4;        // day change per hero width of drag
   const DRAG_TURN = 1.1;       // radians of rotation per hero width of drag
-  const KEY_DAY = 0.08;
-  const KEY_TURN = 0.05;
-  const RETURN_AFTER = 2200;   // ms of quiet before Auto eases back
+  const KEY_TURN = 0.22;       // radians per arrow key (one grade)
   const SPIN = (Math.PI * 2) / 1200000;  // one turn in twenty minutes
   const START = -0.62;         // longitude offset: Africa, Europe and India face the viewer
 
@@ -55,41 +56,22 @@
     };
   }
 
-  const day = spring(baseline());
   const turn = spring(0);      // drag and keyboard rotation
   let spin = 0;
-  let previewing = false;
-  let returnTimer = 0;
   let drag = null;
 
-  /* ---------- Preview state ---------- */
-
-  function setDay(value, omega) {
-    day.target = clamp(value);
-    day.omega = omega;
-    if (still()) day.jump(day.target);
+  // Move the shared light; theme.js animates it and repaints the whole site.
+  function setLight(value, omega) {
+    if (light) light.preview(clamp(value), omega);
     describe();
     wake();
   }
-
-  function scheduleReturn() {
-    clearTimeout(returnTimer);
-    if (!previewing || !auto()) return;
-    returnTimer = setTimeout(() => {
-      if (drag) return;
-      previewing = false;
-      setDay(baseline(), 4.2);
-    }, RETURN_AFTER);
+  function releaseLight() {
+    if (light) light.release();
   }
 
-  function endPreview() {
-    clearTimeout(returnTimer);
-    previewing = false;
-    setDay(baseline(), 5);
-  }
-
-  // The theme switch (or Auto's clock) changed the baseline: follow it.
-  new MutationObserver(() => endPreview()).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  // Any change of the shared light (drag, header, Auto) redraws the Earth.
+  window.addEventListener('portfolio:light', () => { describe(); wake(); });
 
   /* ---------- Pointer ---------- */
 
@@ -98,7 +80,7 @@
     if (drag) { cancelDrag(); return; }            // a second finger: let the browser pinch
     drag = {
       id: event.pointerId, type: event.pointerType, x: event.clientX, y: event.clientY, active: false,
-      width: hero.clientWidth || 1, day: day.target, turn: turn.target,
+      width: hero.clientWidth || 1, day: lightTarget(), turn: turn.target,
     };
     if (event.pointerType === 'mouse') {
       event.preventDefault();
@@ -116,15 +98,13 @@
         if (Math.abs(dy) >= Math.abs(dx)) { drag = null; return; }   // vertical: the page scrolls
       }
       drag.active = true;
-      clearTimeout(returnTimer);
-      previewing = true;
       hero.classList.add('is-dragging');
       try { hit.setPointerCapture(event.pointerId); } catch { /* pointer gone */ }
     }
     const u = dx / drag.width;
     turn.target = drag.turn - u * DRAG_TURN;
     turn.omega = 22;
-    setDay(drag.day + u * DRAG_DAY, 22);
+    setLight(drag.day + u * DRAG_DAY, 22);
   });
 
   function finishDrag(event) {
@@ -132,8 +112,8 @@
     const was = drag; drag = null;
     hero.classList.remove('is-dragging');
     if (!was.active) return;
-    day.omega = 14; turn.omega = 14;              // short, gentle settle
-    scheduleReturn();
+    turn.omega = 14;                              // short, gentle settle
+    releaseLight();
   }
   function cancelDrag() {
     if (!drag) return;
@@ -141,8 +121,8 @@
     hero.classList.remove('is-dragging');
     if (!was.active) return;
     turn.target = was.turn; turn.omega = 10;
-    setDay(was.day, 10);
-    scheduleReturn();
+    setLight(was.day, 10);
+    releaseLight();
   }
   hit.addEventListener('pointerup', finishDrag);
   hit.addEventListener('pointercancel', cancelDrag);
@@ -158,32 +138,37 @@
   hit.setAttribute('role', 'slider');
   hit.setAttribute('aria-valuemin', '0');
   hit.setAttribute('aria-valuemax', '100');
-  hit.setAttribute('aria-describedby', 'globe-cue');
+  hit.setAttribute('aria-describedby', 'globe-help');
 
+  let described = '';
   function describe() {
-    const v = day.target;
-    const label = v < 0.3 ? 'Night' : v > 0.7 ? 'Day' : 'Dawn';
+    const v = lightTarget();
+    const nearest = GRADE_VALUES.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+    const text = NAMES[nearest] + (light && light.previewing() && light.mode() === 'auto' ? ' (preview)' : '');
+    if (text === described) return;
+    described = text;
     hit.setAttribute('aria-valuenow', String(Math.round(v * 100)));
-    hit.setAttribute('aria-valuetext', previewing ? `${label} (preview)` : label);
+    hit.setAttribute('aria-valuetext', text);
   }
 
+  // Left and Right step one grade (Night, Twilight, Day) and turn the Earth.
   hit.addEventListener('keydown', event => {
-    let next = day.target, dir = 0;
+    const now = lightTarget();
+    let next = now, dir = 0;
     switch (event.key) {
-      case 'ArrowRight': case 'ArrowUp': next += KEY_DAY; dir = 1; break;
-      case 'ArrowLeft': case 'ArrowDown': next -= KEY_DAY; dir = -1; break;
-      case 'PageUp': next += 0.25; dir = 1; break;
-      case 'PageDown': next -= 0.25; dir = -1; break;
+      case 'ArrowRight': case 'ArrowUp': case 'PageUp':
+        next = GRADE_VALUES.find(g => g > now + 0.01) ?? 1; dir = 1; break;
+      case 'ArrowLeft': case 'ArrowDown': case 'PageDown':
+        next = [...GRADE_VALUES].reverse().find(g => g < now - 0.01) ?? 0; dir = -1; break;
       case 'Home': next = 0; dir = -1; break;
       case 'End': next = 1; dir = 1; break;
-      case 'Escape': if (previewing) { event.preventDefault(); endPreview(); } return;
+      case 'Escape': if (light && light.previewing()) { event.preventDefault(); light.choose(light.mode()); } return;
       default: return;
     }
     event.preventDefault();
-    previewing = true;
     turn.target -= dir * KEY_TURN; turn.omega = 9;
-    setDay(next, 9);
-    scheduleReturn();
+    setLight(next, 9);
+    releaseLight();
   });
 
   /* ---------- Renderer ---------- */
@@ -214,7 +199,7 @@ uniform float uScale;   // device px per CSS px
 uniform vec2 uC;        // sphere centre, CSS px, y down
 uniform float uR;       // sphere radius, CSS px
 uniform float uRot;     // longitude offset
-uniform float uDay;     // 0 night, .5 dawn, 1 day
+uniform float uDay;     // 0 night, .5 twilight, 1 day
 uniform vec2 uSun;      // sun centre, CSS px
 uniform float uSunR;    // sun radius, CSS px
 uniform vec3 uL;        // direction to the sun: x right, y up, z toward the viewer
@@ -277,11 +262,13 @@ void main() {
 
     vec3 nightCol = albedo * vec3(0.06, 0.09, 0.19) + vec3(0.006, 0.011, 0.026);
     nightCol = mix(nightCol, vec3(0.030, 0.040, 0.068), cAmt * 0.8);
-    nightCol += vec3(1.0, 0.68, 0.36) * pow(city, 1.6) * 1.25 * (1.0 - cAmt * 0.8);
+    // City lights: subtle, and gone once the land is lit.
+    nightCol += vec3(1.0, 0.68, 0.36) * pow(city, 1.6) * 1.0 * (1.0 - cAmt * 0.8);
     vec3 c = mix(nightCol, dayCol, lit);
 
-    float band = exp(-pow((ndl - 0.03) / 0.07, 2.0)) * dawn * near * sunUp;
-    c += vec3(1.0, 0.48, 0.2) * band * (0.07 + 0.32 * cAmt);
+    // Twilight: warm light along the terminator, strongest on cloud edges.
+    float band = exp(-pow((ndl - 0.03) / 0.07, 2.0)) * dawn * mix(0.35, 1.0, near) * sunUp;
+    c += vec3(1.0, 0.50, 0.24) * band * (0.06 + 0.38 * cAmt);
 
     float haze = pow(1.0 - z, 4.0);
     vec3 hazeCol = mix(vec3(0.10, 0.24, 0.72), vec3(0.58, 0.76, 1.0), dayAmt);
@@ -298,8 +285,13 @@ void main() {
   float h = r > 1.0 ? r - 1.0 : (1.0 - r) * 4.0;
   float core = exp(-h / uAtmo);
   float wide = exp(-h / (uAtmo * 6.0));
-  vec3 glow = vec3(0.20, 0.42, 1.0) * (0.5 * core + 0.09 * wide) * (1.0 - dayAmt);
-  glow += (vec3(1.0, 0.80, 0.56) * (0.8 * core + 0.24 * wide) + vec3(1.0, 0.42, 0.16) * 0.22 * wide) * near * dawn * sunUp;
+  // Night: a thin cool-blue rim. Twilight: amber and peach, brightest near the
+  // sun and fading along the arc into a plum haze. Day: soft pale blue.
+  float cool = (1.0 - dayAmt) * (1.0 - 0.8 * dawn);
+  vec3 glow = vec3(0.20, 0.42, 1.0) * (0.5 * core + 0.07 * wide) * cool;
+  float warm = dawn * mix(0.3, 1.0, near) * mix(0.55, 1.0, sunUp);
+  glow += (vec3(1.0, 0.74, 0.50) * (0.75 * core + 0.2 * wide) + vec3(1.0, 0.42, 0.18) * 0.2 * wide) * warm;
+  glow += vec3(0.42, 0.20, 0.36) * 0.16 * wide * dawn;
   glow += vec3(0.62, 0.80, 1.0) * (0.85 * core + 0.4 * wide) * dayAmt;
   glow += vec3(0.30, 0.50, 0.92) * exp(-max(r - 1.0, 0.0) / 0.11) * step(1.0, r) * dayAmt * 0.32;
   glow *= 1.0 - cover * 0.5;
@@ -310,8 +302,9 @@ void main() {
   float halo = exp(-sd / (uSunR * mix(2.2, 3.2, dayAmt)));
   float corona = exp(-sd / (uSunR * mix(8.0, 11.0, dayAmt)));
   float bloom = exp(-max(sd - uSunR, 0.0) / (uSunR * 0.7)) * (1.0 - cover);
-  vec3 sun = vec3(1.0, 0.98, 0.93) * (disc * 2.0 + bloom * 0.9);
-  sun += vec3(1.0, 0.86, 0.62) * (halo * 0.55 + corona * 0.12) * (1.0 - cover * 0.75);
+  vec3 sunTint = mix(vec3(1.0, 0.98, 0.93), vec3(1.0, 0.82, 0.58), dawn * 0.7);
+  vec3 sun = sunTint * (disc * 2.0 + bloom * 0.9);
+  sun += mix(vec3(1.0, 0.86, 0.62), vec3(1.0, 0.66, 0.40), dawn * 0.6) * (halo * 0.55 + corona * 0.12) * (1.0 - cover * 0.75);
   sun *= sunUp;
 
   vec3 add = glow + sun;
@@ -413,34 +406,34 @@ void main() {
     return { sunX, sunY, sunR, L: L.map(v => v / len) };
   }
 
-  let lastState = '', bgTheme = '';
+  let lastState = '', drawnLight = -1;
   function draw() {
-    if (bgTheme !== root.dataset.theme) {
-      bgTheme = root.dataset.theme;
-      bg = hexToRgb(getComputedStyle(hero).getPropertyValue('--page-bg').trim());
-    }
-    const d = day.value;
-    const light = lightFor(d);
+    const d = lightValue();
+    drawnLight = d;
+    // The fade matches the section below in every blend of the grades.
+    const page = light && light.color('bg');
+    if (page) bg = [page[0] / 255, page[1] / 255, page[2] / 255];
+    else bg = hexToRgb(getComputedStyle(hero).getPropertyValue('--page-bg').trim());
+    const sky = lightFor(d);
     gl.uniform2f(loc.uSize, W, H);
     gl.uniform1f(loc.uScale, scale);
     gl.uniform2f(loc.uC, cx, cy);
     gl.uniform1f(loc.uR, D / 2);
     gl.uniform1f(loc.uRot, START + spin + turn.value);
     gl.uniform1f(loc.uDay, d);
-    gl.uniform2f(loc.uSun, light.sunX, light.sunY);
-    gl.uniform1f(loc.uSunR, light.sunR);
-    gl.uniform3f(loc.uL, light.L[0], light.L[1], light.L[2]);
+    gl.uniform2f(loc.uSun, sky.sunX, sky.sunY);
+    gl.uniform1f(loc.uSunR, sky.sunR);
+    gl.uniform3f(loc.uL, sky.L[0], sky.L[1], sky.L[2]);
     gl.uniform3f(loc.uBg, bg[0], bg[1], bg[2]);
     gl.uniform2f(loc.uFade, H - D * 0.125, H);
     gl.uniform1f(loc.uAtmo, clamp(D * 0.0055, 4, 13) / (D / 2));
     gl.uniform1f(loc.uCloud, spin * -0.012);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    // Share the light with CSS (galaxy and star fade) and sky.js (local star fade).
+    // Share the sun position with sky.js (local star fade).
     const state = d.toFixed(3);
     if (state !== lastState) {
       lastState = state;
-      hero.style.setProperty('--day', state);
-      hero.dispatchEvent(new CustomEvent('orbit:light', { detail: { day: d, sunX: light.sunX, sunY: light.sunY } }));
+      hero.dispatchEvent(new CustomEvent('orbit:light', { detail: { day: d, sunX: sky.sunX, sunY: sky.sunY } }));
     }
   }
 
@@ -450,8 +443,7 @@ void main() {
     if (!ready || !visible || document.hidden) { last = 0; return; }
     const dt = last ? Math.min((now - last) / 1000, 0.05) : 1 / 60;
     last = now;
-    let moving = day.step(dt);
-    moving = turn.step(dt) || moving;
+    const moving = turn.step(dt) || lightValue() !== drawnLight;
     const spinning = !still() && !drag;
     if (spinning) spin += dt * 1000 * SPIN;
     const due = spinning && now - lastDraw > (coarse.matches ? 66 : 40);
