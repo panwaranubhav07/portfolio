@@ -296,7 +296,7 @@ html[data-theme="day"] .hero-orbital { --day: 1; }
   inset: -24px;
   background: url("/assets/sky-galaxy-1280.webp") 50% 38% / cover no-repeat;
   opacity: calc(.95 - var(--day) * .62);
-  translate: calc(var(--px) * .33) calc(var(--py) * .33);
+  translate: calc(var(--px) * .5) calc(var(--py) * .5);
 }
 @media (min-width: 1100px), (min-width: 600px) and (min-resolution: 2dppx) {
   .sky-galaxy { background-image: url("/assets/sky-galaxy-2400.webp"); }

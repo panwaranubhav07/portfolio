@@ -57,8 +57,6 @@
 
   const day = spring(baseline());
   const turn = spring(0);      // drag and keyboard rotation
-  const nudge = spring(0);     // slow pointer response of the Earth
-  nudge.omega = 2.5;
   let spin = 0;
   let previewing = false;
   let returnTimer = 0;
@@ -152,13 +150,7 @@
   window.addEventListener('blur', cancelDrag);
 
   // The Earth answers the pointer slowly (a slight turn); the silhouette stays put.
-  hero.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' || still() || drag) return;
-    const box = hero.getBoundingClientRect();
-    nudge.target = ((event.clientX - box.left) / box.width - 0.5) * 0.035;
-    wake();
-  });
-  hero.addEventListener('pointerleave', () => { nudge.target = 0; wake(); });
+  // Hover affects the sky only (sky.js); the Earth turns through drag and keys.
 
   /* ---------- Keyboard: the Earth is a slider ---------- */
 
@@ -433,7 +425,7 @@ void main() {
     gl.uniform1f(loc.uScale, scale);
     gl.uniform2f(loc.uC, cx, cy);
     gl.uniform1f(loc.uR, D / 2);
-    gl.uniform1f(loc.uRot, START + spin + turn.value + nudge.value);
+    gl.uniform1f(loc.uRot, START + spin + turn.value);
     gl.uniform1f(loc.uDay, d);
     gl.uniform2f(loc.uSun, light.sunX, light.sunY);
     gl.uniform1f(loc.uSunR, light.sunR);
@@ -460,7 +452,6 @@ void main() {
     last = now;
     let moving = day.step(dt);
     moving = turn.step(dt) || moving;
-    moving = nudge.step(dt) || moving;
     const spinning = !still() && !drag;
     if (spinning) spin += dt * 1000 * SPIN;
     const due = spinning && now - lastDraw > (coarse.matches ? 66 : 40);
